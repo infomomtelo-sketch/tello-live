@@ -11,8 +11,16 @@ import { recordEvent } from "./biz-stats";
 import { applyYellowSub, getYellow, handleYellow, hasReviews, yellowOn, YELLOW_PRICE } from "./biz-yellow";
 import { handleTelloHub, claudeReply, claudeStream, MetaFilter, parseMeta, type HubEnv } from "./tello-hub";
 import { ensureBuilderTables, renderSite, siteState } from "./biz-site";
+import { logEmail, recentEmailFailures } from "./email-log";
 
-type Notify = (to: string, subject: string, html: string, text: string, replyTo?: string) => Promise<unknown>;
+type Notify = (to: string, subject: string, html: string, text: string, replyTo?: string) => Promise<boolean>;
+/** Sends an owner-facing email and logs the outcome; failures surface on the manage page Today briefing. */
+async function sendLogged(env: BotEnv, botId: string, kind: string, notify: Notify | undefined, to: string, subject: string, html: string, text: string, replyTo?: string): Promise<boolean> {
+  let ok = false;
+  try { ok = !!(notify && await notify(to, subject, html, text, replyTo)); } catch (err) { console.error("[biz-bots email]", kind, err instanceof Error ? err.message : err); }
+  await logEmail(env.DB, botId, kind, ok);
+  return ok;
+}
 interface BotEnv extends BillingEnv { AI?: Ai; DB: D1Database; PHOTOS?: R2Bucket; }
 interface Bot {
   id: string; manage_token: string; owner_email: string; owner_name: string; business: string; site_url: string; facts: string; greeting: string; extra: string;
@@ -113,9 +121,11 @@ async function buildToday(env: BotEnv, bot: Bot, pro: Pro) {
     const un = await env.DB.prepare("SELECT COUNT(*) AS n FROM biz_unanswered WHERE bot_id = ?").bind(bot.id).first<{ n: number }>();
     if (un?.n) items.push(`Customers asked ${un.n} ${un.n === 1 ? "question" : "questions"} I could not answer from your notes. They are listed on your manage page; add the answers and I will know next time.`);
   } catch { /* briefing still works without the list */ }
-  if (bot.facts.trim().length < 80) items.push("I do not know much about your business yet. Add your services, prices and hours so I can answer customers.");
+  const emailFailures = await recentEmailFailures(env.DB, bot.id);
+  if (emailFailures.length) items.push(`An email to you did not go through (${emailFailures[0].kind}, ${emailFailures[0].created_at.slice(0, 10)}). Your leads are safe on this page; check your inbox and spam folder, and email support@tello.live if it keeps happening.`);
+  if (bot.facts.trim().length < 80 && !(bot.extra || "").trim()) items.push("I do not know much about your business yet. Add your services, prices and hours so I can answer customers.");
   if (proOn(bot, pro) && !pro.suggestions.length) items.push("Add a few suggested questions to your meet page so customers know what to ask.");
-  return { items, speech: `Here is today for ${bot.business}. ` + items.join(" "), open };
+  return { items, email_failures: emailFailures, speech: `Here is today for ${bot.business}. ` + items.join(" "), open };
 }
 
 function parseAi(out: unknown): any {
@@ -220,7 +230,7 @@ async function saveLead(env: BotEnv, bot: Bot, msgs: Msg[], notify?: Notify): Pr
   await env.DB.prepare("INSERT INTO biz_leads (bot_id, name, contact, message, created_at) VALUES (?, ?, ?, ?, ?)").bind(bot.id, nameGuess, contact, thread.slice(0, 1500), new Date().toISOString()).run();
   if (notify) {
     try {
-      await notify(bot.owner_email, `New customer message for ${bot.business}`,
+      await sendLogged(env, bot.id, "lead", notify, bot.owner_email, `New customer message for ${bot.business}`,
         `<p>Someone chatting with Tello on your site left their contact details.</p><p><b>Contact:</b> ${esc(contact)}</p><p><b>Chat:</b><br>${esc(thread).replace(/\n/g, "<br>")}</p><p>See every lead: <a href="${ORIGIN}/business/manage?t=${bot.manage_token}">${ORIGIN}/business/manage</a></p>`,
         `Someone chatting with Tello on your site left their contact details.\n\nContact: ${contact}\n\nChat:\n${thread}\n\nSee every lead: ${ORIGIN}/business/manage?t=${bot.manage_token}`);
     } catch (err) { console.error("[biz-bots lead email]", err); }
@@ -337,15 +347,16 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
     await env.DB.prepare("INSERT INTO biz_bots (id, manage_token, owner_email, owner_name, business, site_url, facts, greeting, extra, status, trial_ends, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'trial', ?, ?, ?)")
       .bind(id, token, email.toLowerCase(), name, business, r.page ? r.page.url : site, facts, greeting, about, new Date(Date.now() + BOT_PRICE.trialDays * 86400e3).toISOString(), now, now).run();
     const manage = `${ORIGIN}/business/manage?t=${token}`;
+    let emailSent = false;
     if (notify) {
       try {
-        await notify(email, `Your Tello assistant for ${business} is ready`,
-          `<p>Your Tello assistant for <b>${esc(business)}</b> is ready.</p><p>Chat page: <a href="${ORIGIN}/b/${id}">${ORIGIN}/b/${id}</a></p><p>Manage it, copy the website snippet and see customer messages here (keep this link private, it works like a password):<br><a href="${manage}">${manage}</a></p><p>How to add Tello to your website, step by step: <a href="${ORIGIN}/install?id=${id}">${ORIGIN}/install?id=${id}</a></p><p>Your Tello chat is free, with no card needed, and it includes an opening greeting and a daily briefing about your business. Want a private assistant too? Green Tello is $19 a month after 7 days free, from your manage page.</p>`,
-          `Your Tello assistant for ${business} is ready.\n\nChat page: ${ORIGIN}/b/${id}\n\nManage it, copy the website snippet and see customer messages (keep this link private, it works like a password):\n${manage}\n\nHow to add Tello to your website, step by step: ${ORIGIN}/install?id=${id}\n\nYour Tello chat is free, with no card needed, and it includes an opening greeting and a daily briefing about your business. Want a private assistant too? Green Tello is $19 a month after 7 days free, from your manage page.`);
+        emailSent = await sendLogged(env, id, "setup", notify, email, `Your Tello assistant for ${business} is ready`,
+          `<p>Your Tello assistant for <b>${esc(business)}</b> is ready.</p><p>Chat page: <a href="${ORIGIN}/b/${id}">${ORIGIN}/b/${id}</a></p><p>Manage it, copy the website snippet and see customer messages here (keep this link private, it works like a password):<br><a href="${manage}">${manage}</a></p><p>How to add Tello to your website, step by step: <a href="${ORIGIN}/install?id=${id}">${ORIGIN}/install?id=${id}</a></p><p>Your Tello chat is free, with no card needed, and it includes an opening greeting and a daily briefing on your private page, with a morning email when someone is waiting. Want a private assistant too? Green Tello is $19 a month after 7 days free, from your manage page.</p>`,
+          `Your Tello assistant for ${business} is ready.\n\nChat page: ${ORIGIN}/b/${id}\n\nManage it, copy the website snippet and see customer messages (keep this link private, it works like a password):\n${manage}\n\nHow to add Tello to your website, step by step: ${ORIGIN}/install?id=${id}\n\nYour Tello chat is free, with no card needed, and it includes an opening greeting and a daily briefing on your private page, with a morning email when someone is waiting. Want a private assistant too? Green Tello is $19 a month after 7 days free, from your manage page.`);
       } catch (err) { console.error("[biz-bots create email]", err); }
       try { await notify("support@tello.live", `tello.live: new business assistant, ${business}`, `<p>${esc(business)} (${esc(email)}) set up a Tello assistant. Site: ${esc(site)}</p>`, `${business} (${email}) set up a Tello assistant. Site: ${site}`); } catch { /* best effort */ }
     }
-    return json({ success: true, id, chat_url: `${ORIGIN}/b/${id}`, site_url: `${ORIGIN}/s/${id}`, manage_url: manage, embed: `<script src="${ORIGIN}/embed/${id}.js" async></script>`, read_note: readNote });
+    return json({ success: true, email_sent: emailSent, id, chat_url: `${ORIGIN}/b/${id}`, site_url: `${ORIGIN}/s/${id}`, manage_url: manage, embed: `<script src="${ORIGIN}/embed/${id}.js" async></script>`, read_note: readNote });
   }
 
   // Public info and chat.
@@ -362,12 +373,12 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
     if (recent && recent.sent_at > since) return json(sent);
     const { results } = await env.DB.prepare("SELECT id, business, manage_token FROM biz_bots WHERE owner_email = ? ORDER BY created_at DESC LIMIT 10").bind(email).all<{ id: string; business: string; manage_token: string }>();
     if (!results?.length || !notify) return json(sent);
-    await env.DB.prepare("INSERT INTO biz_link_sends (email, sent_at) VALUES (?, ?) ON CONFLICT(email) DO UPDATE SET sent_at = excluded.sent_at").bind(email, now).run();
     const rows = results.map((b) => ({ business: b.business, url: `${ORIGIN}/business/manage?t=${b.manage_token}` }));
     try {
-      await notify(email, "Your private Tello link",
+      const okLink = await sendLogged(env, results[0].id, "link", notify, email, "Your private Tello link",
         `<p>Here is the private link to manage your Tello. Keep it private, it works like a password.</p>${rows.map((r) => `<p><b>${esc(r.business)}</b><br><a href="${r.url}">${r.url}</a></p>`).join("")}<p>Did not ask for this? You can ignore this email.</p>`,
         `Here is the private link to manage your Tello. Keep it private, it works like a password.\n\n${rows.map((r) => `${r.business}\n${r.url}`).join("\n\n")}\n\nDid not ask for this? You can ignore this email.`);
+      if (okLink) await env.DB.prepare("INSERT INTO biz_link_sends (email, sent_at) VALUES (?, ?) ON CONFLICT(email) DO UPDATE SET sent_at = excluded.sent_at").bind(email, now).run();
     } catch (err) { console.error("[biz-bots link email]", err); }
     return json(sent);
   }
@@ -412,7 +423,7 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
       }
       if (notify) {
         try {
-          await notify(bot.owner_email, `New message for ${bot.business}`,
+          await sendLogged(env, bot.id, "message", notify, bot.owner_email, `New message for ${bot.business}`,
             `<p>Someone sent you a message from your Tello page${bytes ? " with a photo (open your manage page to see it)" : ""}.</p><p><b>Name:</b> ${esc(name || "not given")}<br><b>Contact:</b> ${esc(contact)}</p><p>${esc(message).replace(/\n/g, "<br>")}</p><p>See every message: <a href="${ORIGIN}/business/manage?t=${bot.manage_token}">${ORIGIN}/business/manage</a></p>`,
             `Someone sent you a message from your Tello page.\n\nName: ${name || "not given"}\nContact: ${contact}\n\n${message}\n\nSee every message: ${ORIGIN}/business/manage?t=${bot.manage_token}`);
         } catch (err) { console.error("[biz-bots message email]", err); }
@@ -432,7 +443,7 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
         if (use.n === cap + 1 && !GOOD.includes(bot.status) && notify) {
           const manage = `${ORIGIN}/business/manage?t=${bot.manage_token}`;
           try {
-            await notify(bot.owner_email, `Your Tello chat for ${bot.business} reached today's free limit`,
+            await sendLogged(env, bot.id, "cap", notify, bot.owner_email, `Your Tello chat for ${bot.business} reached today's free limit`,
               `<p>Customers sent <b>${esc(bot.business)}</b> ${cap} messages today, which is the free Tello limit. Visitors are now asked to contact you directly until tomorrow.</p><p>Green Tello raises the limit to ${DAILY_CAP} messages a day and adds your private assistant. It is $${BOT_PRICE.cents / 100} a month after ${BOT_PRICE.trialDays} days free, and you can cancel any time.</p><p><a href="${manage}">Open your Tello page</a> (keep this link private).</p>`,
               `Customers sent ${bot.business} ${cap} messages today, which is the free Tello limit. Visitors are now asked to contact you directly until tomorrow.\n\nGreen Tello raises the limit to ${DAILY_CAP} messages a day and adds your private assistant. It is $${BOT_PRICE.cents / 100} a month after ${BOT_PRICE.trialDays} days free, and you can cancel any time.\n\nOpen your Tello page (keep this link private): ${manage}`);
           } catch (err) { console.error("[biz-bots cap mail]", err instanceof Error ? err.message : err); }
@@ -509,7 +520,7 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
       let unanswered: unknown[] = [];
       try { await ensureBuilderTables(env.DB); unanswered = (await env.DB.prepare("SELECT id, question, created_at FROM biz_unanswered WHERE bot_id = ? ORDER BY id DESC LIMIT 20").bind(bot.id).all()).results; } catch { /* list is best effort */ }
       return json({ ...manageView(bot, leads, await loadPro(env, bot.id), await uploadsOn(env, bot.id)), site: await siteState(env.DB, bot.id), unanswered, billing_on: billingEnabled(env), used_today: await usedToday(env, bot.id),
-        yellow_on: yellowOn(y), yellow_price: YELLOW_PRICE.cents / 100, yellow_cancel: !!y?.cancel, yellow_period_end: y?.period_end ?? null, reviews_on: GOOD.includes(bot.status) || yellowOn(y) });
+        email_failures: await recentEmailFailures(env.DB, bot.id), yellow_on: yellowOn(y), yellow_price: YELLOW_PRICE.cents / 100, yellow_cancel: !!y?.cancel, yellow_period_end: y?.period_end ?? null, reviews_on: GOOD.includes(bot.status) || yellowOn(y) });
     }
     if (sub === "" && request.method === "PUT") {
       await env.DB.prepare("UPDATE biz_bots SET business = ?, greeting = ?, extra = ?, facts = ?, updated_at = ? WHERE id = ?")
@@ -540,9 +551,10 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
       const used = (await env.DB.prepare("SELECT n FROM biz_usage WHERE bot_id = ? AND day = ?").bind(bot.id, day).first<{ n: number }>())?.n ?? 0;
       if (used >= 3) return json({ error: "You can send these steps 3 times a day. Try again tomorrow." }, 429);
       const snippet = `<script src="${ORIGIN}/embed/${bot.id}.js" async></script>`, steps = `${ORIGIN}/install?id=${bot.id}`;
-      await notify(to, `Please add the Tello chat to ${bot.business}'s website`,
+      const okSteps = await sendLogged(env, bot.id, "install-steps", notify, to, `Please add the Tello chat to ${bot.business}'s website`,
         `<p>${esc(bot.business)} would like the Tello chat assistant added to its website. It takes one minute:</p><p>Paste this line just before the closing &lt;/body&gt; tag of every page (or into the site's custom code or footer scripts setting):</p><pre style="background:#f4f4f4;padding:10px;border-radius:6px;white-space:pre-wrap">${esc(snippet)}</pre><p>Step by step for WordPress, Wix, Squarespace, Shopify and more: <a href="${steps}">${steps}</a></p><p>A chat button then appears in the corner of the site. Questions? Reply to this email and it goes to ${esc(bot.business)}.</p><p style="color:#666;font-size:12px">Sent by Tello for ${esc(bot.business)}.</p>`,
         `${bot.business} would like the Tello chat assistant added to its website. It takes one minute.\n\nPaste this line just before the closing </body> tag of every page (or into the site's custom code or footer scripts setting):\n\n${snippet}\n\nStep by step for WordPress, Wix, Squarespace, Shopify and more: ${steps}\n\nA chat button then appears in the corner of the site. Questions? Reply to this email and it goes to ${bot.business}.\n\nSent by Tello for ${bot.business}.`, bot.owner_email);
+      if (!okSteps) return json({ error: "That email did not go through. Please try again, or copy the install steps link and send it yourself." }, 502);
       await env.DB.prepare("INSERT INTO biz_usage (bot_id, day, n) VALUES (?, ?, 1) ON CONFLICT(bot_id, day) DO UPDATE SET n = n + 1").bind(bot.id, day).run();
       return json({ success: true, message: `Sent to ${to}. Replies come to you at ${bot.owner_email}.` });
     }
@@ -613,7 +625,7 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
       for (const sql of [
         "DELETE FROM biz_lead_done WHERE bot_id = ?", "DELETE FROM biz_files WHERE bot_id = ?", "DELETE FROM biz_leads WHERE bot_id = ?",
         "DELETE FROM biz_usage WHERE bot_id = ?", "DELETE FROM biz_pro WHERE bot_id = ?", "DELETE FROM biz_settings WHERE bot_id = ?",
-        "DELETE FROM biz_sites WHERE bot_id = ?", "DELETE FROM biz_unanswered WHERE bot_id = ?",
+        "DELETE FROM biz_sites WHERE bot_id = ?", "DELETE FROM biz_unanswered WHERE bot_id = ?", "DELETE FROM biz_email_log WHERE bot_id = ?",
       ]) { try { await env.DB.prepare(sql).bind(bot.id).run(); } catch (err) { console.error("[biz-bots delete]", sql, err instanceof Error ? err.message : err); } }
       for (const k of ["yellow:" + bot.id, "review_url:" + bot.id]) { try { await env.DB.prepare("DELETE FROM app_settings WHERE key = ?").bind(k).run(); } catch { /* best effort */ } }
       await env.DB.prepare("DELETE FROM biz_bots WHERE id = ?").bind(bot.id).run();
