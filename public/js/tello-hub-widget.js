@@ -3,12 +3,14 @@
 (function () {
   if (window.__telloHub) return; window.__telloHub = 1;
   var STARTERS = ['Try Tello on my website', 'What does it cost?', 'How do I make a free video?'];
-  var NOTE = 'Tello is an AI and can be wrong. Not for health care. <a href="/privacy">Privacy</a>';
+  var NOTE = 'Tello is an AI and can be wrong. Care-home licensing questions welcome; not for medical care. <a href="/privacy">Privacy</a>';
   var css = document.createElement('style');
   css.textContent = ''
-    + '.th-btn{position:fixed;right:18px;bottom:max(18px,env(safe-area-inset-bottom));z-index:9000;display:flex;align-items:center;gap:.55rem;min-height:48px;background:#ffd23f;color:#050505;border:0;border-radius:999px;padding:.45rem 1.1rem .45rem .5rem;font:700 .95rem Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3)}'
+    /* bottom adds the safe-area inset (not max): a page bar padded by the inset rises on a notched phone,
+       and the button must rise with it or it covers that bar's send button. Same rule as the /embed button. */
+    + '.th-btn{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:9000;display:flex;align-items:center;gap:.55rem;min-height:48px;background:#ffd23f;color:#050505;border:0;border-radius:999px;padding:.45rem 1.1rem .45rem .5rem;font:700 .95rem Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3)}'
     + '.th-btn img{width:32px;height:32px;display:block}'
-    + '.th-panel{position:fixed;right:18px;bottom:78px;z-index:9001;width:400px;max-width:calc(100vw - 24px);height:640px;max-height:calc(100vh - 100px);display:none;flex-direction:column;background:#faf8f4;color:#16181b;border:1px solid #e4dfd6;border-radius:20px;box-shadow:0 14px 44px rgba(0,0,0,.35);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}'
+    + '.th-panel{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:9001;width:400px;max-width:calc(100vw - 24px);height:640px;max-height:calc(100vh - 100px - env(safe-area-inset-bottom,0px));display:none;flex-direction:column;background:#faf8f4;color:#16181b;border:1px solid #e4dfd6;border-radius:20px;box-shadow:0 14px 44px rgba(0,0,0,.35);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}'
     + '.th-panel.on{display:flex}'
     + '.th-head{display:flex;align-items:center;gap:.6rem;padding:.55rem .55rem .55rem .8rem;border-bottom:1px solid #e4dfd6;background:#fff}'
     + '.th-title{display:flex;flex-direction:column;line-height:1.2;margin-right:auto;min-width:0}.th-title b{font-size:1rem}'
