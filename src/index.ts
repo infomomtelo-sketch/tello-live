@@ -8,6 +8,7 @@ import { handleVideoSharePost, handleVideoShareGet } from "./video-share";
 import { handleVideoRequest } from "./video-request";
 import { handleVideoPay } from "./video-pay";
 import { handleBizBots, handleBotStripeEvent } from "./biz-bots";
+import { ensureBuilderTables, renderSite } from "./biz-site";
 import { ensureAnyWebhook, handleStripeWebhook, type BillingEnv } from "./billing";
 import { runGreenBriefings } from "./biz-green";
 import { sendWeeklyStats } from "./biz-stats";
@@ -74,6 +75,16 @@ export default {
     if (get && url.pathname.startsWith("/v/")) { const v = await handleVideoShareGet(request, env, url); if (v) return v; }
     // Business pages: the hosted chat for one business is /b/<id>, served by the same static page for every id.
     if (get && /^\/b\/[a-f0-9]{10}$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL("/b", url).toString(), request));
+    // Tello builder v1: the owner's one-page website, rendered from the same notes the chat answers from.
+    const sitePage = url.pathname.match(/^\/s\/([a-f0-9]{10})$/);
+    if (get && sitePage) {
+      try {
+        await ensureBuilderTables(env.DB);
+        const bot = await env.DB.prepare("SELECT b.id, b.business, b.site_url, b.facts, b.greeting, b.extra FROM biz_bots b JOIN biz_sites s ON s.bot_id = b.id WHERE b.id = ? AND s.published = 1").bind(sitePage[1]).first<any>();
+        if (bot) return new Response(request.method === "HEAD" ? null : renderSite(bot), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60", "X-Content-Type-Options": "nosniff" } });
+      } catch (err) { console.error("[site]", err instanceof Error ? err.message : err); }
+      return new Response(request.method === "HEAD" ? null : "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>Website not published — Tello</title></head><body style=\"margin:0;font:16px/1.55 system-ui,sans-serif;background:#faf8f4;color:#16181b\"><main style=\"max-width:560px;margin:0 auto;padding:48px 20px\"><h1 style=\"font-size:1.5rem\">This website is not published.</h1><p>The owner has not published it yet, or it was taken down. <a href=\"/\">Back to Tello</a></p></main></body></html>", { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+    }
     if (get && url.pathname === "/business.html") { url.pathname = "/business"; return Response.redirect(url.toString(), 301); }
     // The website builder inside tello.live is OwnSite's own page, served here so owners never leave tello.live.
     // The page is passed through untouched: its sign-in, chat and error messages are OwnSite's own.
