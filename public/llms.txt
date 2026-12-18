@@ -1,6 +1,6 @@
 # Tello
 
-> Tello is an AI assistant for small businesses. It answers customers' questions on a business's website around the clock, takes the details of anyone who wants a quote or a callback, briefs the owner each day, and makes short videos. The website chat is not for clinical or medical businesses; on tello.live, Tello answers California care-home licensing and records questions and questions about Title22 (not medical care or clinical advice; staff and business information only, no resident medical details).
+> Tello is an AI assistant for small businesses. It answers customers' questions on a business's website around the clock, takes the details of anyone who wants a quote or a callback, briefs the owner each day, and makes short videos. The website chat is not for clinical or medical businesses; on tello.live, Tello answers California care-home licensing and records questions and questions about Title22 (not medical care or clinical advice; No PHI: staff and business information only, never resident names, medical details, medications, diagnoses, or care records).
 
 ## Pages
 - [Tello for your business](https://tello.live/business): set up a chat assistant for your website. chat free with no card, including a greeting and a daily briefing on your private page (morning email when someone is waiting); Yellow Tello $9/month for Google reviews; Green Tello $19/month after 7 days free (card needed to start); Gold Tello $49/month, coming soon.
