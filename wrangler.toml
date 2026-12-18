@@ -10,9 +10,9 @@ routes = [
   { pattern = "www.tello.live", custom_domain = true },
 ]
 
-# Daily jobs (src/index.ts scheduled): Green Tello morning briefings. 16:00 UTC is 9am in Fresno (8am in winter).
+# Daily jobs (src/index.ts scheduled): morning briefings 16:00 UTC (9am Fresno, 8am winter); 17:00/19:00 UTC runs retry only briefings whose email failed (dedupe row is written only after a successful send).
 [triggers]
-crons = ["0 16 * * *"]
+crons = ["0 16 * * *", "0 17 * * *", "0 19 * * *"]
 
 [ai]
 binding = "AI"
@@ -39,7 +39,7 @@ bucket_name = "ec-rental-photos"
 [vars]
 # Must be an address on a domain verified in Resend. RESEND_API_KEY is a secret. Only ecrentalpm.com is verified in
 # Resend today; switch to an @tello.live address once tello.live is verified there.
-EMAIL_FROM = "Tello <info@ecrentalpm.com>"
+EMAIL_FROM = "Tello (tello.live) <info@ecrentalpm.com>"
 # Anthropic prices for the daily spend cap, and the cap itself (Claude Sonnet 5.5: $2/M input, $10/M output; search $10/1,000).
 # When the day's spend reaches HUB_DAILY_CENTS (500 = $5), the chat switches to the free Workers AI model until midnight UTC.
 HUB_IN_PER_M = "2"
