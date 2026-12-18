@@ -66,10 +66,10 @@
     + '.tc-file button{width:32px;height:32px;border:0;background:transparent;border-radius:50%;font-size:1.1rem;line-height:1;color:var(--tc-muted)!important}'
     + '.tc-attwrap{position:relative;flex:none}'
     + '.tc-menu{position:absolute;bottom:52px;left:0;z-index:5;min-width:180px;background:var(--tc-card);border:1px solid var(--tc-line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:.3rem}'
-    + '.tc-menu[hidden]{display:none}.tc-menu button{display:flex;align-items:center;gap:.6rem;width:100%;min-height:44px;border:0;background:transparent;border-radius:10px;padding:.4rem .7rem;text-align:left;font-weight:600;font-size:.92rem}'
+    + '.tc-menu[hidden]{display:none}.tc-menunote{font-size:.75rem;color:var(--tc-muted);margin:.35rem .7rem .45rem;max-width:230px}.tc-menu button{display:flex;align-items:center;gap:.6rem;width:100%;min-height:44px;border:0;background:transparent;border-radius:10px;padding:.4rem .7rem;text-align:left;font-weight:600;font-size:.92rem}'
     + '.tc-menu button:hover,.tc-menu button:focus-visible{background:var(--tc-hover)}'
     + '.tc-attnote,.tc-filemsg{font-size:.75rem;color:var(--tc-muted);margin:0 .4rem .1rem}.tc-filemsg{margin-top:.35rem}.tc-filemsg{color:var(--tc-err)}.tc-filemsg:empty{display:none}'
-    + '.tc-starters{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.8rem}'
+    + '.tc-starters{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.8rem}.tc-chattools{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.55rem}'
     + '.tc-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'
     // Voice mode: always dark.
     + '.tc-voice{position:fixed;inset:0;z-index:9500;background:#0d0c0b;color:#f6f1e6;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));font-family:Inter,system-ui,sans-serif}'
@@ -109,6 +109,8 @@
     again: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
     check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
     x: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    mic: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    dl: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>',
     close: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
   };
   function h(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -240,23 +242,39 @@
     var attWrap = h('div', 'tc-attwrap'), attBtn = btn('tc-ibtn', I.plus, 'Attach a photo or PDF'), menu = h('div', 'tc-menu');
     attBtn.setAttribute('aria-haspopup', 'true'); attBtn.setAttribute('aria-expanded', 'false'); menu.hidden = true; menu.setAttribute('role', 'menu');
     var inputs = {};
-    [['camera', 'Camera', I.camera, 'image/*', true], ['photos', 'Photos', I.photo, 'image/*', false], ['files', 'Files', I.file, 'application/pdf,image/*', false]].forEach(function (o) {
+    [['camera', 'Camera photo', I.camera, 'image/*', true], ['photos', 'Photo', I.photo, 'image/*', false], ['files', 'PDF or file', I.file, 'application/pdf,image/*', false]].forEach(function (o) {
       var inp = h('input'); inp.type = 'file'; inp.accept = o[3]; inp.hidden = true; inp.multiple = !o[4]; if (o[4]) inp.setAttribute('capture', 'environment');
       inp.addEventListener('change', function () { addFiles(inp.files); inp.value = ''; });
       var b = h('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.innerHTML = o[2]; b.appendChild(h('span', null, o[1]));
       b.addEventListener('click', function () { showMenu(false); inp.click(); });
       menu.appendChild(b); attWrap.appendChild(inp); inputs[o[0]] = inp;
     });
+    var voiceItem = h('button'); voiceItem.type = 'button'; voiceItem.setAttribute('role', 'menuitem'); voiceItem.innerHTML = I.mic; voiceItem.appendChild(h('span', null, 'Voice'));
+    voiceItem.addEventListener('click', function () { showMenu(false); if (window.ECTelloTalk && ECTelloTalk.supported && useVoice) openVoice(); else ta.focus(); });
+    menu.appendChild(voiceItem);
+    menu.appendChild(h('p', 'tc-menunote', 'Up to 3 files. Photo or PDF, PDF under 8 MB. No PHI: no resident names or medical details, IDs, or card numbers.'));
     attWrap.appendChild(attBtn); attWrap.appendChild(menu); attWrap.hidden = true;
     var ta = h('textarea'); ta.rows = 2; ta.maxLength = MAX_TEXT; ta.placeholder = opts.placeholder || 'Ask Tello anything'; ta.setAttribute('aria-label', 'Message Tello');
     var mic = h('span', 'tc-mic'), send = btn('tc-send', I.send, 'Send'); send.type = 'submit';
     row.appendChild(attWrap); row.appendChild(ta); row.appendChild(mic); row.appendChild(send);
     form.appendChild(files); form.appendChild(row);
     var fileMsg = h('p', 'tc-filemsg'); fileMsg.setAttribute('role', 'status');
-    var attNote = h('p', 'tc-attnote', "Don't send IDs, card numbers, medical or health documents."); attNote.hidden = true;
+    var attNote = h('p', 'tc-attnote', "No PHI: no resident names or medical details. No IDs or card numbers either."); attNote.hidden = true;
     var starters = h('div', 'tc-starters');
     form.appendChild(attNote);
-    root.appendChild(log); root.appendChild(form); root.appendChild(fileMsg); if (page) root.appendChild(starters); root.appendChild(sr);
+    var chatTools = h('div', 'tc-chattools');
+    var shareTello = h('button', 'tc-chip', 'Share Tello'); shareTello.type = 'button';
+    shareTello.addEventListener('click', function () {
+      if (navigator.share) navigator.share({ title: 'Tello', text: 'Ask Tello anything', url: 'https://tello.live' }).catch(function () {});
+      else copyText('https://tello.live').then(function () { sr.textContent = 'Tello link copied, ready to share.'; });
+    });
+    var dlChat = h('button', 'tc-chip', 'Download chat'); dlChat.type = 'button';
+    dlChat.addEventListener('click', function () {
+      downloadText('tello-chat.txt', msgs.map(function (m) { return (m.role === 'user' ? 'You: ' : 'Tello: ') + m.content; }).join('\n\n') || 'No messages yet.');
+      sr.textContent = 'Chat downloaded.';
+    });
+    chatTools.appendChild(shareTello); chatTools.appendChild(dlChat);
+    root.appendChild(log); root.appendChild(form); root.appendChild(chatTools); root.appendChild(fileMsg); if (page) root.appendChild(starters); root.appendChild(sr);
 
     function showMenu(open) { menu.hidden = !open; attBtn.setAttribute('aria-expanded', String(open)); if (open) menu.querySelector('button').focus(); }
     attBtn.addEventListener('click', function () { showMenu(menu.hidden); });
@@ -320,10 +338,13 @@
       bar.appendChild(copy);
       var share = btn('tc-tool', I.share, 'Share reply');
       share.addEventListener('click', function () {
-        if (navigator.share) navigator.share({ text: m.content }).catch(function () {});
+        if (navigator.share) navigator.share({ title: 'Tello', text: m.content, url: 'https://tello.live' }).catch(function () {});
         else copyText(m.content).then(function () { sr.textContent = 'Reply copied, ready to share.'; });
       });
       bar.appendChild(share);
+      var save = btn('tc-tool', I.dl, 'Save reply');
+      save.addEventListener('click', function () { downloadText('tello-reply.txt', m.content); sr.textContent = 'Reply saved.'; });
+      bar.appendChild(save);
       if (window.ECTelloTalk && useVoice) {
         var play = btn('tc-tool', I.play, 'Play reply aloud');
         play.addEventListener('click', function () {
@@ -505,6 +526,10 @@
           if (!busy && !(vm && vm.active)) state('idle');
         }
       });
+    }
+    function downloadText(name, text) {
+      var a = h('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name;
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
     }
     function copyText(t) {
       if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).catch(fallback);
