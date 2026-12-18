@@ -127,10 +127,11 @@
       return d.msgs;
     } catch (e) { return []; }
   }
+  var PHI_RE = /(\b(resident|patient|client|my\s+(mother|father|mom|dad|husband|wife|grandmother|grandfather|grandma|grandpa))\b[\s\S]{0,120}\b(diagnos|diabetes|dementia|alzheimer|hospice|insulin|medication|prescription|blood pressure|blood sugar|wound|incontin)|\b\d+(\.\d+)?\s?(mg|mcg|ml)\b[\s\S]{0,60}\b(takes?|taking|give|given|medication|dose)\b|\b\d{3}-\d{2}-\d{4}\b)/i;
   function store(msgs, key) {
     try {
       var keep = msgs.filter(function (m) { return m.role === 'user' || m.role === 'assistant'; }).slice(-MAX_KEEP).map(function (m) {
-        return { role: m.role, content: String(m.content || '').slice(0, 9000), files: m.files, links: m.links, suggestions: m.suggestions, sources: m.sources, vote: m.vote };
+        return { role: m.role, content: PHI_RE.test(String(m.content || '')) ? '[removed — No PHI]' : String(m.content || '').slice(0, 9000), files: m.files, links: m.links, suggestions: m.suggestions, sources: m.sources, vote: m.vote };
       });
       if (!keep.length) { localStorage.removeItem(key || KEY); sessionStorage.removeItem(key || KEY); return; }
       localStorage.setItem(key || KEY, JSON.stringify({ v: 2, at: Date.now(), msgs: keep }));
