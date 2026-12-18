@@ -231,10 +231,7 @@
 
       if (!d.site_url) {
         var ow = el('section', 'card'); ow.appendChild(el('h2', '', 'No website yet?'));
-        ow.appendChild(el('p', 'small-note', 'Build one right here on tello.live with our website builder (powered by OwnSite). A small site fits in its free monthly allowance; bigger sites can need a token pack, and it shows the cost before building. It starts from your notes, and your Tello chat is on every page. You download your site and put it online, so it stays yours. Then add its link below and press Read my website.'));
-        var ob = el('a', 'btn small', 'Build my website'); 
-        ob.href = '/build?' + new URLSearchParams({ from: 'tello', tello: d.id, business: String(d.business || '').slice(0, 80), about: String(d.extra || d.facts || '').slice(0, 1200) }).toString();
-        ow.appendChild(ob); app.appendChild(ow);
+        ow.appendChild(el('p', 'small-note', 'Our own website builder is being built inside Tello and is not open yet. Your chat link below works today. When you get a website, add its link here and press Read my website.')); app.appendChild(ow);
       }
       var link = el('section', 'card'); link.appendChild(el('h2', '', 'Share your chat link'));
       link.appendChild(el('p', 'small-note', 'The quickest way to start: put this link in your Google Business profile, Instagram or Facebook bio, emails and text replies. No website needed.'));
