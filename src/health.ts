@@ -4,4 +4,4 @@ export function looksLikeHealthCare(...texts: string[]): boolean {
   const hits = new Set((texts.join(" ").match(HEALTH_WORDS) || []).map((w) => w.toLowerCase()));
   return hits.size >= 2;
 }
-export const HEALTH_MSG = "The website chat is not for clinical or medical businesses. Care homes are welcome on tello.live for California licensing and records questions — staff and business information only, no resident medical details. If this is a mistake, email support@tello.live.";
+export const HEALTH_MSG = "The website chat is not for clinical or medical businesses. Care homes are welcome on tello.live for California licensing and records questions — No PHI: staff and business information only, never resident names, medical details, medications, diagnoses, or care records. If this is a mistake, email support@tello.live.";
