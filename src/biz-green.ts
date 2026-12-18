@@ -2,10 +2,11 @@
 // answers questions about them, and can propose one action at a time (mark a lead done, email a lead, add a note).
 // Nothing runs until the owner taps Confirm, and every id is checked against that owner's own leads again on Confirm.
 import { claudeReply, type HubEnv } from "./tello-hub";
+import { logEmail } from "./email-log";
 
 interface GreenBot { id: string; business: string; facts: string; owner_email: string; status: string }
 interface GreenEnv { DB: D1Database }
-type Notify = (to: string, subject: string, html: string, text: string, replyTo?: string) => Promise<unknown>;
+type Notify = (to: string, subject: string, html: string, text: string, replyTo?: string) => Promise<boolean>;
 type Action =
   | { type: "lead_done"; id: number; label: string }
   | { type: "email_lead"; id: number; subject: string; body: string; label: string }
@@ -112,7 +113,9 @@ export async function handleGreen(env: GreenEnv, bot: GreenBot, sub: string, bod
   const used = (await env.DB.prepare("SELECT n FROM biz_usage WHERE bot_id = ? AND day = ?").bind(bot.id, day).first<{ n: number }>())?.n ?? 0;
   if (used >= EMAILS_PER_DAY) return json({ error: `You can send ${EMAILS_PER_DAY} emails a day from Tello. Try again tomorrow.` }, 429);
   const foot = `Sent by Tello for ${bot.business}. Reply to this email to reach ${bot.business}.`;
-  await notify(lead.contact.trim(), action.subject, `${action.body.split("\n").map((p) => `<p>${esc(p) || "&nbsp;"}</p>`).join("")}<p style="color:#666;font-size:12px">${esc(foot)}</p>`, `${action.body}\n\n--\n${foot}`, bot.owner_email);
+  const okMail = await notify(lead.contact.trim(), action.subject, `${action.body.split("\n").map((p) => `<p>${esc(p) || "&nbsp;"}</p>`).join("")}<p style="color:#666;font-size:12px">${esc(foot)}</p>`, `${action.body}\n\n--\n${foot}`, bot.owner_email);
+  await logEmail(env.DB, bot.id, "reply-to-lead", !!okMail);
+  if (!okMail) return json({ error: "That email did not go through. Nothing was sent and the lead is still waiting. Please try again." }, 502);
   await env.DB.prepare("INSERT INTO biz_usage (bot_id, day, n) VALUES (?, ?, 1) ON CONFLICT(bot_id, day) DO UPDATE SET n = n + 1").bind(bot.id, day).run();
   await env.DB.prepare("INSERT OR IGNORE INTO biz_lead_done (lead_id, bot_id, done_at) VALUES (?, ?, ?)").bind(lead.id, bot.id, now.toISOString()).run();
   return json({ success: true, message: `Sent to ${lead.contact.trim()} and marked as done.` });
@@ -125,7 +128,6 @@ export async function runGreenBriefings(env: GreenEnv, notify: Notify, origin: s
   let sent = 0;
   for (const b of bots) {
     try {
-      await env.DB.prepare("INSERT OR IGNORE INTO biz_usage (bot_id, day, n) VALUES (?, ?, 1)").bind(b.id, day).run();
       const leads = await openLeads(env, b.id);
       if (!leads.length) continue;
       const first = (b.owner_name || "").split(" ")[0] || "there", link = `${origin}/business/manage?t=${b.manage_token}`;
@@ -138,8 +140,9 @@ export async function runGreenBriefings(env: GreenEnv, notify: Notify, origin: s
         + items.map((l) => `<div style="border-left:3px solid #123a30;padding:6px 12px;margin:10px 0"><strong>${esc(l.name || "No name")}</strong> <span style="color:#6b7280">${esc(l.contact)}</span><br><span style="color:#4b5563">${esc(one(l.message, 160))}</span></div>`).join("")
         + `<p><a href="${link}" style="display:inline-block;background:#123a30;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:700">${cta}</a></p><p style="color:#6b7280;font-size:12px">${who}, the assistant for ${esc(b.business)}. Tello can be wrong, so check anything that matters. <a href="${stop}" style="color:#6b7280">Stop these morning emails</a>.</p></div>`;
       const text = `Good morning, ${first}. Here is who is waiting for a reply.\n\n` + items.map((l) => `- ${l.name || "No name"} (${l.contact}): ${one(l.message, 160)}`).join("\n") + `\n\n${cta}: ${link}\n\nStop these morning emails: ${stop}`;
-      await notify(b.owner_email, subject, html, text);
-      sent++;
+      const okBrief = await notify(b.owner_email, subject, html, text);
+      await logEmail(env.DB, b.id, "briefing", !!okBrief);
+      if (okBrief) { await env.DB.prepare("INSERT OR IGNORE INTO biz_usage (bot_id, day, n) VALUES (?, ?, 1)").bind(b.id, day).run(); sent++; }
     } catch (err) { console.error("[green-briefing]", b.id, err instanceof Error ? err.message : err); }
   }
   return sent;
