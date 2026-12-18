@@ -16,6 +16,7 @@ type Notify = (to: string, subject: string, html: string, text: string) => Promi
 export interface HubEnv {
   AI?: Ai; DB: D1Database; ASSETS?: Fetcher;
   ANTHROPIC_API_KEY?: string; ANTHROPIC_BASE_URL?: string; // the base URL is only for pointing local tests at a mock server
+  OPENROUTER_API_KEY?: string; OPENROUTER_BASE_URL?: string; // SecondRail secret; base URL only for local mock tests
   HUB_MODEL?: string; HUB_DAILY_CENTS?: string; BIZ_DAILY_CENTS?: string; APP_DAILY_CENTS?: string; HUB_IN_PER_M?: string; HUB_OUT_PER_M?: string; HUB_SEARCH_PER_K?: string; HUB_SALT?: string;
 }
 interface Msg { role: "user" | "assistant"; content: string; }
@@ -213,6 +214,28 @@ function toolList(searchesLeft: number): any[] {
 const modern = (model: string) => /^claude-(sonnet|opus|haiku|fable)-5/.test(model);
 const FALLBACK_MODELS = ["claude-sonnet-5-5", "claude-opus-5-5", "claude-opus-5", "claude-fable-5-1"];
 
+/* SecondRail: Anthropic first; on credit/auth/rate failure the same Claude model runs through OpenRouter
+ * (its Anthropic Messages skin, so tools/attachments/streaming keep one shape); free Workers AI last.
+ * No OPENROUTER_API_KEY secret = behavior exactly as before. Visitors never see raw provider/billing errors. */
+type Rail = "anthropic" | "openrouter";
+const railKey = (env: HubEnv, rail: Rail) => rail === "anthropic" ? env.ANTHROPIC_API_KEY : env.OPENROUTER_API_KEY;
+const railsFor = (env: HubEnv): Rail[] => (["anthropic", "openrouter"] as Rail[]).filter((r) => !!railKey(env, r));
+const railClient = (env: HubEnv, rail: Rail, timeout: number) => new Anthropic({
+  apiKey: railKey(env, rail),
+  baseURL: rail === "anthropic" ? (env.ANTHROPIC_BASE_URL || undefined) : (env.OPENROUTER_BASE_URL || "https://openrouter.ai/api"),
+  maxRetries: 0, timeout,
+});
+/** OpenRouter slugs are provider-prefixed with dots: claude-sonnet-5-5 -> anthropic/claude-sonnet-5.5 */
+export const railModel = (model: string, rail: Rail) => rail === "anthropic" || model.includes("/") ? model
+  : "anthropic/" + model.replace(/-(\d+)-(\d+)$/, "-$1.$2");
+/** Failures a second rail can heal: dead/wrong key, no credit, rate limit. A bad request (400) would fail on both. */
+export function isRailFailure(err: unknown): boolean {
+  const e: any = err, status = Number(e?.status ?? e?.response?.status ?? 0);
+  if ([401, 402, 403, 429].includes(status)) return true;
+  const msg = String(e?.error?.error?.message || e?.error?.message || e?.message || err || "");
+  return /invalid x-api-key|authentication|unauthorized|insufficient|credit|billing|quota|rate.?limit|too many requests/i.test(msg);
+}
+
 /* ───────────── reply post-processing ───────────── */
 
 /** Holds back streamed text from "<meta>" on, so the visitor never sees the links/suggestions block. */
@@ -268,23 +291,24 @@ function userBlocks(files: File[], text: string): any[] {
 }
 
 /** One model, start to finish: up to MAX_TOOL_ROUNDS rounds of our own tools, plus Anthropic's web search inside each call. */
-async function runClaude(run: Run, model: string, out: { emitted: boolean }): Promise<Result> {
+async function runClaude(run: Run, model: string, out: { emitted: boolean }, rail: Rail = "anthropic"): Promise<Result> {
   const { env, emit } = run;
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined, maxRetries: 0, timeout: 60_000 });
+  const client = railClient(env, rail, 60_000);
   const last = run.msgs[run.msgs.length - 1];
   const messages: any[] = [...run.msgs.slice(0, -1).map((m) => ({ role: m.role, content: m.content })), { role: "user", content: userBlocks(run.files, last.content) }];
   const careRoom = careHomeRoom(run);
-  const tools = toolList(run.searchesLeft).map((t) => (t.type && !modern(model) ? { ...t, type: "web_search_20250305" } : t));
+  // Second rail carries our own tools + attachments, but not Anthropic's server web search: no sources are claimed there.
+  const tools = toolList(rail === "anthropic" ? run.searchesLeft : 0).map((t) => (t.type && !modern(model) ? { ...t, type: "web_search_20250305" } : t));
   const filter = new MetaFilter(), sources: Source[] = [], cited: Source[] = [];
   let text = "", searches = 0, rounds = 0, statusN = 0;
   const say = (t: string) => { t = noEmoji(t); if (!t) return; text += t; out.emitted = true; emit("delta", { text: t }); };
   for (let call = 0; call < MAX_TOOL_ROUNDS + 4; call++) {
     const params: any = {
-      model, max_tokens: 2000, messages, tools,
+      model: railModel(model, rail), max_tokens: 2000, messages, tools,
       system: [{ type: "text", text: HUB_SYSTEM(), cache_control: { type: "ephemeral" } }, ...(careRoom ? [{ type: "text", text: careRoom, cache_control: { type: "ephemeral" } }] : []), { type: "text", text: dateNote() }],
       ...(rounds >= MAX_TOOL_ROUNDS ? { tool_choice: { type: "none" } } : {}),
-      ...(modern(model) ? { output_config: { effort: "low" } } : { temperature: 0.5 }),
-      ...(FALLBACK_MODELS.includes(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
+      ...(rail === "anthropic" && modern(model) ? { output_config: { effort: "low" } } : { temperature: 0.5 }),
+      ...(rail === "anthropic" && FALLBACK_MODELS.includes(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
     };
     if (call > 0 && text && !/\s$/.test(text)) say("\n\n");
     const stream = client.beta.messages.stream(params, { signal: run.signal });
@@ -359,23 +383,28 @@ function pick(env: HubEnv, o?: ClaudeOpts) {
   return { day: scope + "-" + today(), cap, models: [first, BACKUP_MODEL].filter((m, i, a) => a.indexOf(m) === i), refusal: scope === "app" ? "Sorry, I can't help with that." : "Sorry, I can't help with that here. Please contact the business directly." };
 }
 export async function claudeReply(env: HubEnv, system: string, msgs: Msg[], maxTokens: number, o?: ClaudeOpts): Promise<string> {
-  if (!env.ANTHROPIC_API_KEY) return "";
+  const rails = railsFor(env);
+  if (!rails.length) return "";
   const { day, cap, models, refusal } = pick(env, o);
   if ((await spentToday(env, day)) >= cap) return "";
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined, maxRetries: 0, timeout: o?.timeoutMs ?? 30_000 });
-  for (const model of models) {
+  for (const rail of rails) {
+    const client = railClient(env, rail, o?.timeoutMs ?? 30_000);
+    let railFailed = false;
+    for (const model of models) {
     try {
       const msg: any = await client.beta.messages.create({
-        model, max_tokens: maxTokens, messages: msgs.map((m) => ({ role: m.role, content: m.content })),
+        model: railModel(model, rail), max_tokens: maxTokens, messages: msgs.map((m) => ({ role: m.role, content: m.content })),
         system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-        ...(modern(model) ? { output_config: { effort: "low" } } : { temperature: 0.3 }),
-        ...(FALLBACK_MODELS.includes(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
+        ...(rail === "anthropic" && modern(model) ? { output_config: { effort: "low" } } : { temperature: 0.3 }),
+        ...(rail === "anthropic" && FALLBACK_MODELS.includes(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
       } as any);
       await addSpend(env, day, msg.usage);
       if (msg.stop_reason === "refusal") return refusal;
       const text = msg.content.filter((b: any) => b.type === "text").map((b: any) => b.text).join("").trim();
       if (text) return text;
-    } catch (err) { console.error(`[biz-bots ${model}]`, err instanceof Error ? err.message : err); }
+    } catch (err) { console.error(`[biz-bots ${rail} ${model}]`, err instanceof Error ? err.message : err); if (isRailFailure(err)) railFailed = true; }
+    }
+    if (!railFailed) break; // a non-rail failure would fail the same way on OpenRouter; caller uses the free model
   }
   return "";
 }
@@ -383,18 +412,21 @@ export async function claudeReply(env: HubEnv, system: string, msgs: Msg[], maxT
 /** claudeReply, streamed: onText gets each piece of the reply as it is written. Returns the whole reply, or "" when Claude
  *  is off, over the business budget, or failed before writing anything (the caller then uses the free model). */
 export async function claudeStream(env: HubEnv, system: string, msgs: Msg[], maxTokens: number, onText: (t: string) => void, o?: ClaudeOpts): Promise<string> {
-  if (!env.ANTHROPIC_API_KEY) return "";
+  const rails = railsFor(env);
+  if (!rails.length) return "";
   const { day, cap, models, refusal } = pick(env, o);
   if ((await spentToday(env, day)) >= cap) return "";
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined, maxRetries: 0, timeout: 30_000 });
-  for (const model of models) {
+  for (const rail of rails) {
+    const client = railClient(env, rail, 30_000);
+    let railFailed = false;
+    for (const model of models) {
     let text = "";
     try {
       const stream = client.beta.messages.stream({
-        model, max_tokens: maxTokens, messages: msgs.map((m) => ({ role: m.role, content: m.content })),
+        model: railModel(model, rail), max_tokens: maxTokens, messages: msgs.map((m) => ({ role: m.role, content: m.content })),
         system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-        ...(modern(model) ? { output_config: { effort: "low" } } : { temperature: 0.3 }),
-        ...(FALLBACK_MODELS.includes(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
+        ...(rail === "anthropic" && modern(model) ? { output_config: { effort: "low" } } : { temperature: 0.3 }),
+        ...(rail === "anthropic" && FALLBACK_MODELS.includes(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
       } as any);
       for await (const ev of stream as any) {
         if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") { text += ev.delta.text; onText(ev.delta.text); }
@@ -404,9 +436,12 @@ export async function claudeStream(env: HubEnv, system: string, msgs: Msg[], max
       if (msg.stop_reason === "refusal") { const t = refusal; onText((text ? "\n\n" : "") + t); return text + t; }
       if (text.trim()) return text;
     } catch (err) {
-      console.error(`[biz-bots stream ${model}]`, err instanceof Error ? err.message : err);
-      if (text.trim()) return text; // keep what the customer already saw
+      console.error(`[biz-bots stream ${rail} ${model}]`, err instanceof Error ? err.message : err);
+      if (text.trim()) return text; // keep what the customer already saw; never re-answer on the second rail
+      if (isRailFailure(err)) railFailed = true;
     }
+    }
+    if (!railFailed) break;
   }
   return "";
 }
@@ -426,8 +461,10 @@ async function lastClaudeError(env: HubEnv): Promise<string | null> {
 }
 
 async function capabilities(env: HubEnv, day: string) {
-  const claude = !!env.ANTHROPIC_API_KEY && (await spentToday(env, day)) < dailyCents(env);
-  return { claude, attach: claude, search: claude, read: claude, max_files: MAX_FILES };
+  const underCap = (await spentToday(env, day)) < dailyCents(env);
+  const claude = railsFor(env).length > 0 && underCap;
+  // Server web search + sources are Anthropic-rail only; the second rail still reads sites and attachments with Claude.
+  return { claude, attach: claude, search: !!env.ANTHROPIC_API_KEY && underCap, read: claude, max_files: MAX_FILES };
 }
 
 async function saveEmailLead(env: HubEnv, msgs: Msg[], notify?: Notify) {
@@ -465,7 +502,7 @@ async function chat(request: Request, env: HubEnv, allow: () => Promise<boolean>
   if (visitor && files.length && visitor.attachments + files.length > PER_VISITOR.attachments) return json({ reply: "You've reached today's limit for photos and files. You can still type your question, or email support@tello.live." });
 
   const caps = await capabilities(env, day);
-  const overBudget = !!env.ANTHROPIC_API_KEY && !caps.claude;
+  const overBudget = railsFor(env).length > 0 && !caps.claude;
   if (files.length && !caps.attach) return json({ reply: "I can't look at photos or files right now. Please type your question instead." });
   await bumpVisitor(env, visitor, 1, files.length, 0);
 
@@ -488,15 +525,20 @@ async function chat(request: Request, env: HubEnv, allow: () => Promise<boolean>
     let result: Result | null = null;
     if (caps.claude) {
       const models = [env.HUB_MODEL || DEFAULT_MODEL, BACKUP_MODEL].filter((m, i, a) => a.indexOf(m) === i);
-      for (const model of models) {
-        const out = { emitted: false };
-        try { result = await runClaude(run, model, out); await clearClaudeError(env); break; }
-        catch (err) {
-          if (ctrl.signal.aborted) return { ok: false, error: "Stopped." };
-          console.error(`[tello-hub ${model}]`, err instanceof Error ? err.message : err);
-          await noteClaudeError(env, model, err);
-          if (out.emitted) emit("reset", {});
+      for (const rail of railsFor(env)) {
+        let railFailed = false;
+        for (const model of models) {
+          const out = { emitted: false };
+          try { result = await runClaude(run, model, out, rail); await clearClaudeError(env); break; }
+          catch (err) {
+            if (ctrl.signal.aborted) return { ok: false, error: "Stopped." };
+            console.error(`[tello-hub ${rail} ${model}]`, err instanceof Error ? err.message : err);
+            await noteClaudeError(env, `${rail}/${model}`, err);
+            if (isRailFailure(err)) railFailed = true;
+            if (out.emitted) emit("reset", {});
+          }
         }
+        if (result || !railFailed) break; // second rail only for credit/auth/rate failures
       }
     }
     if (files.length) emit("status", { id: "f", text: files.length > 1 ? `Looked at ${files.length} files` : files[0].kind === "pdf" ? "Read your PDF" : "Looked at your photo", done: true, failed: !result });
@@ -542,7 +584,7 @@ async function feedback(request: Request, env: HubEnv, allow: () => Promise<bool
 
 export async function handleTelloHub(request: Request, env: HubEnv, path: string, allow: () => Promise<boolean>, notify?: Notify): Promise<Response | null> {
   if (path === "/api/public/tello-hub/chat" && request.method === "POST") return chat(request, env, allow, notify);
-  if (path === "/api/public/tello-hub/config" && request.method === "GET") return json({ capabilities: await capabilities(env, today()), claude_key: !!env.ANTHROPIC_API_KEY, claude_last_error: await lastClaudeError(env) });
+  if (path === "/api/public/tello-hub/config" && request.method === "GET") return json({ capabilities: await capabilities(env, today()), claude_key: !!env.ANTHROPIC_API_KEY, second_rail: env.OPENROUTER_API_KEY ? "configured" : "not configured", claude_last_error: await lastClaudeError(env) });
   if (path === "/api/public/tello-hub/feedback" && request.method === "POST") return feedback(request, env, allow);
   return null;
 }
