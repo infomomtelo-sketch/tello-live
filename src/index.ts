@@ -76,12 +76,30 @@ export default {
     if (get && /^\/b\/[a-f0-9]{10}$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL("/b", url).toString(), request));
     if (get && url.pathname === "/business.html") { url.pathname = "/business"; return Response.redirect(url.toString(), 301); }
     // The website builder inside tello.live is OwnSite's own page, served here so owners never leave tello.live.
+    // The page is passed through untouched: its sign-in, chat and error messages are OwnSite's own.
     if (get && url.pathname === "/build") {
       try {
         const r = await fetch("https://ownsite.app/", { cf: { cacheTtl: 300, cacheEverything: true } } as RequestInit);
         if (r.ok) return new Response(request.method === "HEAD" ? null : r.body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300", "X-Robots-Tag": "noindex" } });
+        console.error("[build] ownsite.app answered " + r.status);
       } catch (err) { console.error("[build]", err instanceof Error ? err.message : err); }
-      return Response.redirect("https://ownsite.app/" + url.search, 302);
+      // Say so plainly instead of silently redirecting to ownsite.app: the owner can retry here, open the
+      // builder there (same query, so a ?from=tello handoff survives), or go back. A silent redirect also
+      // changes the builder's sign-in return address, which is picked from the hostname.
+      const search = url.search.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+      const builder = "https://ownsite.app/" + search;
+      const page = "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, viewport-fit=cover\">"
+        + "<title>Website builder unavailable — Tello</title><meta name=\"robots\" content=\"noindex\"></head>"
+        + "<body style=\"margin:0;font:16px/1.55 system-ui,sans-serif;background:#faf8f4;color:#16181b\">"
+        + "<main style=\"max-width:560px;margin:0 auto;padding:48px 20px calc(48px + env(safe-area-inset-bottom,0px))\">"
+        + "<h1 style=\"font-size:1.5rem;margin:0 0 .6rem\">The website builder did not load.</h1>"
+        + "<p style=\"margin:0 0 1.4rem\">It is powered by OwnSite, and OwnSite did not answer just now. Nothing was lost. Try again in a moment, or open the builder at ownsite.app.</p>"
+        + "<p style=\"display:flex;flex-wrap:wrap;gap:.7rem;margin:0\">"
+        + "<a href=\"/build" + search + "\" style=\"background:#ffd23f;color:#050505;font-weight:700;text-decoration:none;border-radius:999px;padding:.8rem 1.3rem\">Try again</a>"
+        + "<a href=\"" + builder + "\" style=\"border:1px solid #c9c2b4;color:#16181b;font-weight:700;text-decoration:none;border-radius:999px;padding:.8rem 1.3rem\">Open ownsite.app</a>"
+        + "<a href=\"/\" style=\"color:#5d636a;font-weight:600;text-decoration:none;padding:.8rem .4rem\">Back to Tello</a></p>"
+        + "</main></body></html>";
+      return new Response(request.method === "HEAD" ? null : page, { status: 502, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
     }
     // The chat is the front page.
     if (get && url.pathname === "/") return env.ASSETS.fetch(new Request(new URL("/hub", url).toString(), request));
