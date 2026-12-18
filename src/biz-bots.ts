@@ -10,6 +10,7 @@ import { handleReviews } from "./biz-reviews";
 import { recordEvent } from "./biz-stats";
 import { applyYellowSub, getYellow, handleYellow, hasReviews, yellowOn, YELLOW_PRICE } from "./biz-yellow";
 import { handleTelloHub, claudeReply, claudeStream, MetaFilter, parseMeta, type HubEnv } from "./tello-hub";
+import { ensureBuilderTables, renderSite, siteState } from "./biz-site";
 
 type Notify = (to: string, subject: string, html: string, text: string, replyTo?: string) => Promise<unknown>;
 interface BotEnv extends BillingEnv { AI?: Ai; DB: D1Database; PHOTOS?: R2Bucket; }
@@ -107,6 +108,11 @@ async function buildToday(env: BotEnv, bot: Bot, pro: Pro) {
     items.push(`The newest is ${top.name ? "from " + top.name + ", " : ""}${top.contact ? "at " + top.contact + ", " : ""}who wrote: ${top.snippet}.`);
     if (waiting) items.push(`${waiting} of them ${waiting === 1 ? "has" : "have"} waited more than a day, so please follow up soon.`);
   } else items.push("No one is waiting for a reply right now.");
+  try {
+    await ensureBuilderTables(env.DB);
+    const un = await env.DB.prepare("SELECT COUNT(*) AS n FROM biz_unanswered WHERE bot_id = ?").bind(bot.id).first<{ n: number }>();
+    if (un?.n) items.push(`Customers asked ${un.n} ${un.n === 1 ? "question" : "questions"} I could not answer from your notes. They are listed on your manage page; add the answers and I will know next time.`);
+  } catch { /* briefing still works without the list */ }
   if (bot.facts.trim().length < 80) items.push("I do not know much about your business yet. Add your services, prices and hours so I can answer customers.");
   if (proOn(bot, pro) && !pro.suggestions.length) items.push("Add a few suggested questions to your meet page so customers know what to ask.");
   return { items, speech: `Here is today for ${bot.business}. ` + items.join(" "), open };
@@ -158,7 +164,9 @@ const CHAT_SYSTEM = (b: Bot) => `You are Tello, the friendly assistant on the we
 How to answer:
 - Answer the actual question first, completely and specifically, using every detail the notes give that helps: names of services, steps, prices, what is free, where to click or who to call. A vague one-liner is a bad answer when the notes say more.
 - "How do I start", "how does it work" and similar: give the steps from the notes as a short numbered list, in order.
-- Usually two to five sentences, or a short list. Longer only when the customer asks for detail. Use bold only for a key fact.
+- Usually two to five sentences, or a short list. Longer only when the customer asks for detail. Use bold only for a key fact. Plain labels, never a paragraph where a label and one line will do.
+- Remember this conversation: use what the customer already told you (their name, what they need, when) and never ask for it twice. Refer back to it naturally, the way a person at the counter would.
+- End with the next step when there is one: the exact thing to tap, call, book or send, in one short line. Every answer is a door to a finish, not a dead end.
 - If the notes answer only part of the question, give that part and say plainly what you do not know.
 - You may explain general words or ideas in plain language (for example what "plain HTML" or "a deposit" means), but every fact about this business must come from the notes.
 Rules:
@@ -197,8 +205,11 @@ async function usedToday(env: BotEnv, id: string): Promise<number> {
 }
 
 async function saveLead(env: BotEnv, bot: Bot, msgs: Msg[], notify?: Notify): Promise<void> {
-  const last = msgs[msgs.length - 1].content;
-  const email = last.match(EMAIL_RE)?.[0] || "", phone = last.match(PHONE_RE)?.[0] || "";
+  // Scan every customer message, not only the last: contact details often come before the final question.
+  const mine = msgs.filter((m) => m.role === "user").map((m) => m.content);
+  const last = mine[mine.length - 1] || "";
+  const all = mine.join("\n");
+  const email = all.match(EMAIL_RE)?.[0] || "", phone = all.match(PHONE_RE)?.[0] || "";
   const contact = [email, phone].filter(Boolean).join(" / ");
   if (!contact) return;
   // One lead per contact per bot per day, so a customer repeating their number doesn't send five emails.
@@ -214,6 +225,20 @@ async function saveLead(env: BotEnv, bot: Bot, msgs: Msg[], notify?: Notify): Pr
         `Someone chatting with Tello on your site left their contact details.\n\nContact: ${contact}\n\nChat:\n${thread}\n\nSee every lead: ${ORIGIN}/business/manage?t=${bot.manage_token}`);
     } catch (err) { console.error("[biz-bots lead email]", err); }
   }
+}
+
+const UNSURE_RE = /\b(not sure|do not know|don't know|does not say|doesn't say|no information|not in (my|the) notes|cannot (confirm|answer)|can't (confirm|answer))\b/i;
+/** When Tello cannot answer from the notes, keep the question for the owner: their next note to add. */
+async function saveUnanswered(env: BotEnv, bot: Bot, msgs: Msg[], reply: string): Promise<void> {
+  if (!UNSURE_RE.test(reply)) return;
+  const q = [...msgs].reverse().find((m) => m.role === "user")?.content || "";
+  if (!q || EMAIL_RE.test(q) || PHONE_RE.test(q)) return; // contact details belong to leads, not this list
+  try {
+    await ensureBuilderTables(env.DB);
+    const dup = await env.DB.prepare("SELECT id FROM biz_unanswered WHERE bot_id = ? AND question = ? AND created_at > ?").bind(bot.id, q.slice(0, 300), new Date(Date.now() - 7 * 86400e3).toISOString()).first();
+    if (dup) return;
+    await env.DB.prepare("INSERT INTO biz_unanswered (bot_id, question, created_at) VALUES (?, ?, ?)").bind(bot.id, q.slice(0, 300), new Date().toISOString()).run();
+  } catch (err) { console.error("[biz-bots unanswered]", err instanceof Error ? err.message : err); }
 }
 
 function publicBot(b: Bot, pro: Pro, uploads: boolean) {
@@ -320,7 +345,7 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
       } catch (err) { console.error("[biz-bots create email]", err); }
       try { await notify("support@tello.live", `tello.live: new business assistant, ${business}`, `<p>${esc(business)} (${esc(email)}) set up a Tello assistant. Site: ${esc(site)}</p>`, `${business} (${email}) set up a Tello assistant. Site: ${site}`); } catch { /* best effort */ }
     }
-    return json({ success: true, id, chat_url: `${ORIGIN}/b/${id}`, manage_url: manage, embed: `<script src="${ORIGIN}/embed/${id}.js" async></script>`, read_note: readNote });
+    return json({ success: true, id, chat_url: `${ORIGIN}/b/${id}`, site_url: `${ORIGIN}/s/${id}`, manage_url: manage, embed: `<script src="${ORIGIN}/embed/${id}.js" async></script>`, read_note: readNote });
   }
 
   // Public info and chat.
@@ -439,6 +464,7 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
             else { const r = split(await free()); if (r.text) { say(r.text); suggestions = r.suggestions; } }
             if (!shown.trim()) { await emit("error", { error: "Sorry, I could not answer just now. Please try again." }); return; }
             await saveLead(env, bot, msgs, notify).catch((err) => console.error("[biz-bots lead]", err));
+            await saveUnanswered(env, bot, msgs, shown);
             await emit("done", { suggestions });
           } catch (err) {
             console.error("[biz-bots stream]", err instanceof Error ? err.message : err);
@@ -451,6 +477,7 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
       if (!r.text) r = split(await free());
       if (!r.text) return json({ error: "Sorry, I could not answer just now. Please try again." }, 503);
       await saveLead(env, bot, msgs, notify).catch((err) => console.error("[biz-bots lead]", err));
+      await saveUnanswered(env, bot, msgs, r.text);
       return json({ reply: r.text, suggestions: r.suggestions });
     }
     return json({ error: "Not found." }, 404);
@@ -479,7 +506,9 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
       }
       const leads = (await env.DB.prepare("SELECT l.id, l.name, l.contact, l.message, l.created_at, (SELECT f.id FROM biz_files f WHERE f.lead_id = l.id LIMIT 1) AS file_id FROM biz_leads l WHERE l.bot_id = ? ORDER BY l.id DESC LIMIT 50").bind(bot.id).all()).results;
       const y = await getYellow(env, bot.id);
-      return json({ ...manageView(bot, leads, await loadPro(env, bot.id), await uploadsOn(env, bot.id)), billing_on: billingEnabled(env), used_today: await usedToday(env, bot.id),
+      let unanswered: unknown[] = [];
+      try { await ensureBuilderTables(env.DB); unanswered = (await env.DB.prepare("SELECT id, question, created_at FROM biz_unanswered WHERE bot_id = ? ORDER BY id DESC LIMIT 20").bind(bot.id).all()).results; } catch { /* list is best effort */ }
+      return json({ ...manageView(bot, leads, await loadPro(env, bot.id), await uploadsOn(env, bot.id)), site: await siteState(env.DB, bot.id), unanswered, billing_on: billingEnabled(env), used_today: await usedToday(env, bot.id),
         yellow_on: yellowOn(y), yellow_price: YELLOW_PRICE.cents / 100, yellow_cancel: !!y?.cancel, yellow_period_end: y?.period_end ?? null, reviews_on: GOOD.includes(bot.status) || yellowOn(y) });
     }
     if (sub === "" && request.method === "PUT") {
@@ -553,6 +582,42 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
       const l = await learnSite(env, bot.business, r.page);
       await env.DB.prepare("UPDATE biz_bots SET site_url = ?, facts = ?, updated_at = ? WHERE id = ?").bind(r.page.url, l.facts, new Date().toISOString(), bot.id).run();
       return json({ success: true, facts: l.facts });
+    }
+    // Tello builder v1: publish/unpublish/delete the one-page site, download it as plain HTML to own.
+    if ((sub === "/site-publish" || sub === "/site-unpublish" || sub === "/site-delete") && request.method === "POST") {
+      await ensureBuilderTables(env.DB);
+      const now = new Date().toISOString();
+      if (sub === "/site-delete") await env.DB.prepare("DELETE FROM biz_sites WHERE bot_id = ?").bind(bot.id).run();
+      else await env.DB.prepare("INSERT INTO biz_sites (bot_id, published, created_at, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(bot_id) DO UPDATE SET published = excluded.published, updated_at = excluded.updated_at").bind(bot.id, sub === "/site-publish" ? 1 : 0, now, now).run();
+      return json({ success: true, site: await siteState(env.DB, bot.id) });
+    }
+    if (sub === "/site-download" && request.method === "GET") {
+      const file = renderSite(bot);
+      const fname = (bot.business.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "my-website") + ".html";
+      return new Response(file, { headers: { "Content-Type": "text/html; charset=utf-8", "Content-Disposition": `attachment; filename="${fname}"`, "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+    }
+    if (sub === "/unanswered-done" && request.method === "POST") {
+      await ensureBuilderTables(env.DB);
+      await env.DB.prepare("DELETE FROM biz_unanswered WHERE id = ? AND bot_id = ?").bind(Number(body.id), bot.id).run();
+      return json({ success: true });
+    }
+    // Delete this Tello and its data (no trap). Paid plans cancel first, so billing never outlives the bot.
+    if (sub === "/delete-bot" && request.method === "POST") {
+      if (clean(body.confirm, 80).toLowerCase() !== bot.business.trim().toLowerCase()) return json({ error: "Type your business name exactly to delete." }, 400);
+      if (GOOD.includes(bot.status)) return json({ error: "Cancel your paid plan first, then delete. Your chat and website stay yours either way." }, 400);
+      await ensureBuilderTables(env.DB);
+      try {
+        const files = (await env.DB.prepare("SELECT r2_key FROM biz_files WHERE bot_id = ?").bind(bot.id).all<{ r2_key: string }>()).results;
+        if (env.PHOTOS) for (const f of files) await env.PHOTOS.delete(f.r2_key).catch(() => {});
+      } catch { /* photos are best effort; rows below still go */ }
+      for (const sql of [
+        "DELETE FROM biz_lead_done WHERE bot_id = ?", "DELETE FROM biz_files WHERE bot_id = ?", "DELETE FROM biz_leads WHERE bot_id = ?",
+        "DELETE FROM biz_usage WHERE bot_id = ?", "DELETE FROM biz_pro WHERE bot_id = ?", "DELETE FROM biz_settings WHERE bot_id = ?",
+        "DELETE FROM biz_sites WHERE bot_id = ?", "DELETE FROM biz_unanswered WHERE bot_id = ?",
+      ]) { try { await env.DB.prepare(sql).bind(bot.id).run(); } catch (err) { console.error("[biz-bots delete]", sql, err instanceof Error ? err.message : err); } }
+      for (const k of ["yellow:" + bot.id, "review_url:" + bot.id]) { try { await env.DB.prepare("DELETE FROM app_settings WHERE key = ?").bind(k).run(); } catch { /* best effort */ } }
+      await env.DB.prepare("DELETE FROM biz_bots WHERE id = ?").bind(bot.id).run();
+      return json({ success: true, deleted: true });
     }
     if (sub === "/checkout" && request.method === "POST") {
       if (!billingEnabled(env)) return json({ error: "Billing is not available yet." }, 503);
