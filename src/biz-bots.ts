@@ -227,7 +227,7 @@ async function saveLead(env: BotEnv, bot: Bot, msgs: Msg[], notify?: Notify): Pr
   }
 }
 
-const UNSURE_RE = /\b(not sure|do not know|don't know|does not say|doesn't say|no information|not in (my|the) notes|cannot (confirm|answer)|can't (confirm|answer))\b/i;
+const UNSURE_RE = /\b(not sure|do not know|don't know|does not say|doesn't say|does not mention|doesn't mention|not specified|not listed|no mention|no information|not in (my|the) notes|cannot (confirm|answer)|can't (confirm|answer))\b/i;
 /** When Tello cannot answer from the notes, keep the question for the owner: their next note to add. */
 async function saveUnanswered(env: BotEnv, bot: Bot, msgs: Msg[], reply: string): Promise<void> {
   if (!UNSURE_RE.test(reply)) return;
