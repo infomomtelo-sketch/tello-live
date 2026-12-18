@@ -5,7 +5,8 @@ import { claudeReply, type HubEnv } from "./tello-hub";
 
 interface ReviewBot { id: string; business: string; owner_email: string }
 interface ReviewEnv { DB: D1Database }
-type Notify = (to: string, subject: string, html: string, text: string, replyTo?: string) => Promise<unknown>;
+import { logEmail } from "./email-log";
+type Notify = (to: string, subject: string, html: string, text: string, replyTo?: string) => Promise<boolean>;
 
 const EMAILS_PER_DAY = 10, ADD_MAX = 50, PAST_NOTE = "Past customer added by the owner for a review request.";
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -74,10 +75,13 @@ export async function handleReviews(env: ReviewEnv, bot: ReviewBot, sub: string,
       const msg = text.replace(/\{first name\}/g, firstName(lead.name));
       const foot = `Sent by Tello for ${bot.business}. Reply to this email to reach ${bot.business}.`;
       const html = `${msg.split("\n").map((p) => `<p>${esc(p) || "&nbsp;"}</p>`).join("")}<p><a href="${esc(link)}" style="display:inline-block;background:#123a30;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:700">Leave a review</a></p><p style="color:#666;font-size:12px">${esc(foot)}</p>`;
-      await notify(lead.contact.trim(), `How did we do? A quick review for ${bot.business}`, html, `${msg}\n\nLeave a review: ${link}\n\n--\n${foot}`, bot.owner_email);
+      const okRev = await notify(lead.contact.trim(), `How did we do? A quick review for ${bot.business}`, html, `${msg}\n\nLeave a review: ${link}\n\n--\n${foot}`, bot.owner_email);
+      await logEmail(env.DB, bot.id, "review-ask", !!okRev);
+      if (!okRev) return false;
       await env.DB.prepare("INSERT INTO biz_usage (bot_id, day, n) VALUES (?, ?, 1) ON CONFLICT(bot_id, day) DO UPDATE SET n = n + 1").bind(bot.id, day).run();
       await env.DB.prepare("INSERT OR IGNORE INTO biz_usage (bot_id, day, n) VALUES (?, ?, 1)").bind(bot.id, "rev-" + lead.id).run();
       used++;
+      return true;
     };
     const full = `You can send ${EMAILS_PER_DAY} emails a day from Tello. Try again tomorrow.`;
 
@@ -86,7 +90,7 @@ export async function handleReviews(env: ReviewEnv, bot: ReviewBot, sub: string,
       if (!lead) return json({ error: "Only finished leads with an email address can be asked for a review." }, 400);
       if (lead.asked) return json({ error: "This customer was already asked for a review." }, 409);
       if (used >= EMAILS_PER_DAY) return json({ error: full }, 429);
-      await send(lead);
+      if (!(await send(lead))) return json({ error: "That email did not go through. Nothing was sent. Please try again." }, 502);
       return json({ success: true, message: `Review request sent to ${lead.contact.trim()}.` });
     }
 
@@ -97,7 +101,7 @@ export async function handleReviews(env: ReviewEnv, bot: ReviewBot, sub: string,
     const asked: number[] = [];
     for (const lead of todo) {
       if (used >= EMAILS_PER_DAY) break;
-      try { await send(lead); asked.push(lead.id); } catch (err) { console.error("[reviews-ask-all]", err instanceof Error ? err.message : err); break; }
+      try { if (await send(lead)) asked.push(lead.id); else break; } catch (err) { console.error("[reviews-ask-all]", err instanceof Error ? err.message : err); break; }
     }
     const left = todo.length - asked.length;
     return json({ success: true, asked, left, message: `Review requests sent to ${asked.length} ${asked.length === 1 ? "customer" : "customers"}.` + (left ? ` ${left} more go out when you tap again tomorrow (${EMAILS_PER_DAY} a day).` : "") });
