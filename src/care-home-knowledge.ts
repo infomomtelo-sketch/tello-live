@@ -1,8 +1,9 @@
 // Care-home room knowledge for the tello.live front-page assistant.
 // Prepared 2026-12-18 (audit: tello-live-smarter-dec18/AUDIT.md); live from 2026-12-18.
 //
-// Why a separate module: HUB_SYSTEM in src/tello-hub.ts knows nothing about
-// Title22 or care homes, and says Tello is "not available for health care".
+// Why a separate module: HUB_SYSTEM in src/tello-hub.ts originally knew
+// nothing about Title22 or care homes, and said Tello was not available
+// for health care. Canon now leads with the care-home welcome (Dec 18 fix).
 // Eli's profile picture sends care-home owners to tello.live saying
 // "Ask me anything." This module is appended to the system prompt ONLY when
 // the visitor's question is care-home / Title22 shaped (see route below),
