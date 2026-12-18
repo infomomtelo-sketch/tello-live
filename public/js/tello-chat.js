@@ -1,7 +1,7 @@
 /* The tello.live chat, shared by the front page (mode 'page') and the floating bubble (mode 'bubble').
    TelloChat.mount(rootEl, { mode, starters, greeting, onChatting(bool), onStatus(text), speakTyped(), voiceHost() })
    Streams replies from /api/public/tello-hub/chat, renders safe markdown (DOM nodes only; model text never goes through
-   innerHTML), keeps the last 30 messages in sessionStorage (text only, shared by page and bubble), and offers attach,
+   innerHTML), keeps the last 30 messages on this device for 7 days (text only, shared by page and bubble; New chat clears them), and offers attach,
    mic + voice mode, Stop, Retry and per-reply Copy / Share / Play / thumbs / Regenerate.
    Needs /js/tello-talk.js (mic and voice) and /js/tello-orb.js (the orb); both are optional at runtime.
    A business's own chat (public/b.html) mounts it with { chatUrl, storageKey, allowHost, voice, feedback: false, config: false,
@@ -114,14 +114,26 @@
   function h(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function btn(cls, icon, label) { var b = h('button', cls); b.type = 'button'; b.innerHTML = icon; b.setAttribute('aria-label', label); b.title = label; return b; }
 
-  /* ───────── storage (text only, last 30 messages, this tab only) ───────── */
-  function load(key) { try { var d = JSON.parse(sessionStorage.getItem(key || KEY) || 'null'); return d && Array.isArray(d.msgs) ? d.msgs : []; } catch (e) { return []; } }
+  /* ───────── storage: last 30 messages on this device, 7 days, so the conversation
+     continues when the visitor comes back. New chat (reset) clears it. Text only. ───────── */
+  var KEEP_MS = 7 * 24 * 3600e3;
+  function load(key) {
+    try {
+      var raw = localStorage.getItem(key || KEY);
+      if (!raw) { raw = sessionStorage.getItem(key || KEY); } // migrate the old tab-only store
+      var d = JSON.parse(raw || 'null');
+      if (!d || !Array.isArray(d.msgs)) return [];
+      if (d.at && Date.now() - d.at > KEEP_MS) { localStorage.removeItem(key || KEY); return []; }
+      return d.msgs;
+    } catch (e) { return []; }
+  }
   function store(msgs, key) {
     try {
       var keep = msgs.filter(function (m) { return m.role === 'user' || m.role === 'assistant'; }).slice(-MAX_KEEP).map(function (m) {
         return { role: m.role, content: String(m.content || '').slice(0, 9000), files: m.files, links: m.links, suggestions: m.suggestions, sources: m.sources, vote: m.vote };
       });
-      sessionStorage.setItem(key || KEY, JSON.stringify({ v: 1, msgs: keep }));
+      if (!keep.length) { localStorage.removeItem(key || KEY); sessionStorage.removeItem(key || KEY); return; }
+      localStorage.setItem(key || KEY, JSON.stringify({ v: 2, at: Date.now(), msgs: keep }));
     } catch (e) {}
   }
   function voicePref() { try { return localStorage.getItem(VOICE_KEY) !== 'off'; } catch (e) { return true; } }
