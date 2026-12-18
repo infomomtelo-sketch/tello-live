@@ -3,7 +3,7 @@
 (function () {
   if (window.__telloHub) return; window.__telloHub = 1;
   var STARTERS = ['Try Tello on my website', 'What does it cost?', 'How do I make a free video?'];
-  var NOTE = 'Tello is an AI and can be wrong. Care-home licensing questions welcome; not for medical care. <a href="/privacy">Privacy</a>';
+  var NOTE = 'Tello is an AI and can be wrong. Care-home licensing questions welcome. No PHI: staff and business information only; not for medical care. <a href="/privacy">Privacy</a>';
   var css = document.createElement('style');
   css.textContent = ''
     /* bottom adds the safe-area inset (not max): a page bar padded by the inset rises on a notched phone,
