@@ -27,3 +27,6 @@ CREATE TABLE IF NOT EXISTS biz_link_sends (email TEXT PRIMARY KEY, sent_at TEXT 
 CREATE TABLE IF NOT EXISTS biz_sites (bot_id TEXT PRIMARY KEY, published INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS biz_unanswered (id INTEGER PRIMARY KEY AUTOINCREMENT, bot_id TEXT NOT NULL, question TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_biz_unanswered_bot ON biz_unanswered(bot_id, id);
+
+-- Owner-email delivery log (created lazily by src/email-log.ts too): failures surface on the manage page.
+CREATE TABLE IF NOT EXISTS biz_email_log (id INTEGER PRIMARY KEY AUTOINCREMENT, bot_id TEXT NOT NULL, kind TEXT NOT NULL, ok INTEGER NOT NULL, created_at TEXT NOT NULL);
