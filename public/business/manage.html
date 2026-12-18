@@ -229,9 +229,32 @@
       if (d.subscribed) { var c = el('button', 'btn ghost small', d.cancel_at_period_end ? 'Keep my plan' : 'Cancel plan'); c.type = 'button'; c.addEventListener('click', function () { c.disabled = true; api(d.cancel_at_period_end ? '/resume' : '/cancel', 'POST').then(load).catch(function (e) { c.disabled = false; msg.textContent = e.message; }); }); row.appendChild(c); }
       plan.appendChild(row); plan.appendChild(msg); app.appendChild(plan);
 
-      if (!d.site_url) {
-        var ow = el('section', 'card'); ow.appendChild(el('h2', '', 'No website yet?'));
-        ow.appendChild(el('p', 'small-note', 'Our own website builder is being built inside Tello and is not open yet. Your chat link below works today. When you get a website, add its link here and press Read my website.')); app.appendChild(ow);
+      // Tello builder: one-page website from the same notes below. Publish, unpublish, download to own, delete.
+      var ow = el('section', 'card'); ow.appendChild(el('h2', '', 'Your website'));
+      var st = d.site || { exists: false, published: false, url: '' };
+      ow.appendChild(el('p', 'small-note', st.published
+        ? 'Your one-page website is live, built from the notes below, with your Tello chat on it. Edit the notes and save; the site updates itself.'
+        : 'Build a one-page website from the notes below, with your Tello chat on it. Free. You can also download it as one plain HTML file and host it anywhere: you own it, no lock-in.'));
+      if (st.published) ow.appendChild(copyBox(st.url));
+      var wr = el('div', 'row'), wmsg = el('p', 'small-note', '');
+      function wbtn(label, path, ghost) { var x = el('button', 'btn small' + (ghost ? ' ghost' : ''), label); x.type = 'button';
+        x.addEventListener('click', function () { x.disabled = true; api(path, 'POST', {}).then(load).catch(function (e) { x.disabled = false; wmsg.textContent = e.message; wmsg.className = 'err'; }); }); wr.appendChild(x); return x; }
+      if (!st.published) wbtn(st.exists ? 'Publish my website' : 'Build and publish my website', '/site-publish');
+      else { var op = el('a', 'btn small', 'Open my website'); op.href = st.url; op.target = '_blank'; op.rel = 'noopener'; wr.appendChild(op); wbtn('Unpublish', '/site-unpublish', true); }
+      var dl = el('a', 'btn small ghost', 'Download my website (HTML)'); dl.href = '/api/biz/manage/site-download?t=' + encodeURIComponent(tok); wr.appendChild(dl);
+      if (st.exists) wbtn('Delete website', '/site-delete', true);
+      ow.appendChild(wr); ow.appendChild(wmsg); app.appendChild(ow);
+
+      if (d.unanswered && d.unanswered.length) {
+        var uc = el('section', 'card'); uc.appendChild(el('h2', '', 'Questions Tello could not answer'));
+        uc.appendChild(el('p', 'small-note', 'Customers asked these and your notes did not say. Add the answers in What Tello knows below, then mark each done.'));
+        d.unanswered.forEach(function (u) {
+          var x = el('div', 'lead'); x.appendChild(el('b', '', u.question)); x.appendChild(el('small', '', fmt(u.created_at)));
+          var dn = el('button', 'btn small ghost', 'Done'); dn.type = 'button';
+          dn.addEventListener('click', function () { dn.disabled = true; api('/unanswered-done', 'POST', { id: u.id }).then(load).catch(function () { dn.disabled = false; }); });
+          x.appendChild(dn); uc.appendChild(x);
+        });
+        app.appendChild(uc);
       }
       var link = el('section', 'card'); link.appendChild(el('h2', '', 'Share your chat link'));
       link.appendChild(el('p', 'small-note', 'The quickest way to start: put this link in your Google Business profile, Instagram or Facebook bio, emails and text replies. No website needed.'));
@@ -288,6 +311,18 @@
       if (!d.leads.length) leads.appendChild(el('p', 'small-note', 'No one has left their details yet. When a customer gives a phone number or email in the chat, it shows here and is emailed to you.'));
       d.leads.forEach(function (l) { var x = el('div', 'lead'); var bb = el('b', '', l.contact); x.appendChild(bb); x.appendChild(el('small', '', (l.name ? l.name + ' - ' : '') + fmt(l.created_at))); x.appendChild(el('pre', '', l.message)); if (l.file_id) { var pl = el('a', 'btn small ghost', 'View photo'); pl.href = '/api/biz/manage/file/' + l.file_id + '?t=' + encodeURIComponent(tok); pl.target = '_blank'; pl.rel = 'noopener'; x.appendChild(pl); } leads.appendChild(x); });
       app.appendChild(leads);
+
+      var del = el('section', 'card'); del.appendChild(el('h2', '', 'Delete this Tello'));
+      del.appendChild(el('p', 'small-note', 'Deletes your assistant, website, leads and notes. Download your website first if you want to keep it. This cannot be undone.'));
+      var dc = el('input'); dc.maxLength = 80; dc.placeholder = 'Type your business name to confirm'; dc.setAttribute('aria-label', 'Type your business name to confirm deletion');
+      var dr = el('div', 'row'), db = el('button', 'btn small ghost', 'Delete everything'), dmsg = el('p', 'err', ''); db.type = 'button';
+      db.addEventListener('click', function () { db.disabled = true; api('/delete-bot', 'POST', { confirm: dc.value }).then(function () {
+        try { localStorage.removeItem('tello_owner'); } catch (e) {}
+        app.textContent = ''; var done = el('section', 'card'); done.appendChild(el('h2', '', 'Deleted.'));
+        done.appendChild(el('p', 'small-note', 'Your Tello, website, leads and notes are gone. Nothing is charged. You can set up again any time.'));
+        var again = el('a', 'btn small', 'Set up a new Tello'); again.href = '/business#setup'; done.appendChild(again); app.appendChild(done);
+      }).catch(function (e) { db.disabled = false; dmsg.textContent = e.message; }); });
+      dr.appendChild(db); del.appendChild(field('Confirm', dc)); del.appendChild(dr); del.appendChild(dmsg); app.appendChild(del);
     }
     // Back from Stripe: say what happened, wait briefly if the plan is still being confirmed, then tidy the address.
     function say(text) { var n = el('p', 'note-ok', text); app.insertBefore(n, app.firstChild); }
