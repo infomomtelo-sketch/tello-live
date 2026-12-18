@@ -3,6 +3,7 @@
 // Nothing runs until the owner taps Confirm, and every id is checked against that owner's own leads again on Confirm.
 import { claudeReply, type HubEnv } from "./tello-hub";
 import { logEmail } from "./email-log";
+import { looksLikePhi, scrubPhiText, PHI_REFUSAL } from "./no-phi";
 
 interface GreenBot { id: string; business: string; facts: string; owner_email: string; status: string }
 interface GreenEnv { DB: D1Database }
@@ -31,10 +32,10 @@ async function ownLead(env: GreenEnv, botId: string, id: unknown): Promise<LeadR
 
 function system(bot: GreenBot, leads: LeadRow[]): string {
   const list = leads.length
-    ? leads.map((l) => `#${l.id} (${l.created_at.slice(0, 10)}) ${l.name || "no name"}, ${l.contact}: ${one(l.message, 400)}`).join("\n")
+    ? leads.map((l) => `#${l.id} (${l.created_at.slice(0, 10)}) ${l.name || "no name"}, ${l.contact}: ${one(scrubPhiText(l.message), 400)}`).join("\n")
     : "(no one is waiting for a reply)";
   return `You are Tello, the private assistant of the owner of ${bot.business}. You are talking to the owner, not to a customer. Today is ${new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "America/Los_Angeles" })}.
-Rules: use only the business notes and the leads below. Never invent customers, messages, prices or facts. Do not give legal, tax, medical or payment-card advice, and never ask for card numbers, passwords or health details. Write plain text, short and friendly, no markdown, no emojis. Replies you draft for customers are written in the owner's voice and signed with the business name.
+Rules: use only the business notes and the leads below. Never invent customers, messages, prices or facts. Do not give legal, tax, medical or payment-card advice, and No PHI: staff and business information only; never ask for, accept, repeat, or store resident names, medical details, medications, diagnoses, care records, card numbers, or passwords. If the owner shares health details about a person, stop them plainly, do not repeat the details, and redirect to the process question without details. Write plain text, short and friendly, no markdown, no emojis. Replies you draft for customers are written in the owner's voice and signed with the business name.
 Actions: when the owner wants something done, propose exactly one action by ending your reply with one line: <action>{json}</action>. Say in your reply what you propose and that nothing happens until they tap Confirm. Use only these actions, with ids from the list:
 {"type":"lead_done","id":12} marks a lead as handled.
 {"type":"email_lead","id":12,"subject":"...","body":"..."} emails that lead (only when their contact is an email address). The body is the full message, 120 words or fewer.
@@ -77,6 +78,8 @@ export async function handleGreen(env: GreenEnv, bot: GreenBot, sub: string, bod
       .map((m: any) => ({ role: m.role as "user" | "assistant", content: one(m.content, 1500) })).filter((m) => m.content);
     const message = one(body.message, 1500);
     if (!message) return json({ error: "Type a question first." }, 400);
+    if (looksLikePhi(message)) return json({ reply: PHI_REFUSAL, action: null });
+    for (const m of hist) m.content = scrubPhiText(m.content);
     const turns: { role: "user" | "assistant"; content: string }[] = [];
     for (const m of [...hist, { role: "user" as const, content: message }]) {
       const last = turns[turns.length - 1];
