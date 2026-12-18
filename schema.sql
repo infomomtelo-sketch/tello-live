@@ -22,3 +22,8 @@ CREATE TABLE IF NOT EXISTS biz_files (id TEXT PRIMARY KEY, bot_id TEXT NOT NULL,
 CREATE INDEX IF NOT EXISTS idx_biz_files_lead ON biz_files(lead_id);
 CREATE INDEX IF NOT EXISTS idx_biz_files_bot ON biz_files(bot_id, created_at);
 CREATE TABLE IF NOT EXISTS biz_link_sends (email TEXT PRIMARY KEY, sent_at TEXT NOT NULL);
+-- Tello builder v1: published one-page websites + questions Tello could not answer (owner's next notes).
+-- Created at runtime too (ensureBuilderTables), because this repo's deploy does not apply schema.sql.
+CREATE TABLE IF NOT EXISTS biz_sites (bot_id TEXT PRIMARY KEY, published INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS biz_unanswered (id INTEGER PRIMARY KEY AUTOINCREMENT, bot_id TEXT NOT NULL, question TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_biz_unanswered_bot ON biz_unanswered(bot_id, id);
