@@ -53,6 +53,7 @@ function meta(html, key) {
 // Pictures from the customer's own page for the video: the share image first, then big content images. https only, no logos or icons.
 const BAD_IMG = /logo|icon|sprite|pixel|avatar|favicon|badge|tracking|spacer|blank|1x1|emoji|flag/i;
 export function absImg(raw, base) {
+  if (!String(raw == null ? '' : raw).trim()) return ''; // an empty og:image must not resolve to the page itself
   try {
     const u = new URL(decode(String(raw == null ? '' : raw).trim()), base);
     if (u.protocol !== 'https:' || u.username || u.password || (u.port && u.port !== '443')) return '';
