@@ -118,7 +118,7 @@ header { position: sticky; top: 0; z-index: 20; display: flex; align-items: cent
   <div class="menu-sec"><div class="menu-lab">Style</div><div id="mStyle"></div></div>
   <div class="menu-sec"><div class="menu-lab">Shape</div><div class="two" id="mShape"></div></div>
   <div class="menu-sec"><div class="menu-lab">Look</div><div class="swatches" id="mLook"></div></div>
-  <div class="menu-sec"><div class="menu-lab">Sound</div><button type="button" class="opt row" id="mVoice" aria-pressed="true"><span><b>Spoken narration</b><small>Uses your device voice. Starts when you press Play.</small></span><span id="mVoiceState">On</span></button></div>
+  <div class="menu-sec"><div class="menu-lab">Sound</div><button type="button" class="opt row" id="mVoice" aria-pressed="true"><span><b>Spoken narration</b><small>Tello records a natural voice. Starts when you press Play.</small></span><span id="mVoiceState">On</span></button></div>
   <div class="menu-sec"><div class="menu-lab">More</div>
     <a class="opt" href="/videos" ><b>Watch the Tello sample</b><small>See the kind of video we make, then ask for one.</small></a>
     <button type="button" class="opt" id="mNew"><b>Start a new video</b><small>Clears this chat.</small></button>
@@ -961,7 +961,7 @@ async function addVideo(v, m) {
   }
   m.appendChild(act);
   var mp4note = document.createElement('p'); mp4note.className = 'hint';
-  mp4note.textContent = mp ? 'Download MP4 saves the video as a file on your device. Copy link uploads it to tello.live so you can share the link.' : 'This browser cannot record a video file — use Download HTML to keep it.';
+  mp4note.textContent = mp ? 'Download MP4 saves the video as a file on your device. Copy link uploads it to tello.live — anyone with the link can watch it.' : 'This browser cannot record a video file — use Download HTML to keep it.';
   m.appendChild(mp4note);
   var mp4stat = document.createElement('p'); mp4stat.className = 'hint'; mp4stat.style.display = 'none'; m.appendChild(mp4stat);
   var tip = document.createElement('p'); tip.className = 'hint'; tip.textContent = 'Press Play in the video. Sound starts after you press Play.'; m.appendChild(tip);
