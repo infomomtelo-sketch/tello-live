@@ -16,87 +16,102 @@
 <meta property="og:url" content="https://tello.live/make">
   <meta property="og:image" content="https://tello.live/brand/tello-og-1200x630.png" />
   <meta name="twitter:card" content="summary_large_image" />
-<meta name="theme-color" content="#0a1628">
-<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#121110">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@400;500;600;700;800&display=swap" />
 <style>
-:root { --deep:#0a1628; --text:#e8e0d0; --text2:#c2b4a0; --text3:#9a8c7c; --amber:#d4905a; --amber2:#e8a870; --line:rgba(212,144,90,0.25); --panel:rgba(8,16,28,0.72); --err:#ff8a7a; }
+:root { color-scheme: dark; --bg:#121110; --card:#1b1a17; --input:#1d1c19; --ink:#f6f1e6; --body:#c9c1b0; --muted:#a39c8e; --line:#2c2a26; --line2:#3a352a; --gold:#ffc61a; --goldInk:#1a1400; --hover:#24221e; --err:#ffc4c4; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
-html, body { height: 100%; background: var(--deep); }
-body { font-family: 'Share Tech Mono', ui-monospace, Menlo, Consolas, monospace; color: var(--text); line-height: 1.55; display: flex; flex-direction: column; background: linear-gradient(180deg, #1a2840 0%, #0d2040 40%, #081820 100%); background-attachment: fixed; }
-a { color: var(--amber2); }
-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); flex: none; }
-.logo { color: var(--amber); letter-spacing: 4px; text-transform: uppercase; text-decoration: none; font-size: 16px; }
-.back { color: var(--text3); text-decoration: none; letter-spacing: 2px; text-transform: uppercase; font-size: 12px; border: 1px solid var(--line); padding: 6px 12px; }
-.back:hover { color: var(--amber); }
-#log { flex: 1; overflow-y: auto; padding: 18px 14px 8px; }
+html, body { height: 100%; background: var(--bg); }
+body { font-family: 'Inter', system-ui, sans-serif; color: var(--ink); line-height: 1.5; display: flex; flex-direction: column; min-height: 100dvh; }
+a { color: var(--gold); }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: .6rem; padding: .6rem 16px; border-bottom: 1px solid var(--line); background: rgba(18,17,16,.92); backdrop-filter: blur(8px); flex: none; }
+.hdr-l { display: contents; }
+.logo { display: inline-flex; align-items: center; gap: .55rem; font-family: 'Bricolage Grotesque','Inter',system-ui,sans-serif; font-weight: 800; font-size: 1.25rem; letter-spacing: -.02em; text-decoration: none; color: var(--ink); margin-right: auto; }
+.logo img { border-radius: 9px; }
+.logo span { color: var(--gold); }
+.menu-btn, .voice-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-width: 44px; min-height: 44px; padding: 0 .7rem; background: var(--card); border: 1px solid var(--line2); border-radius: 12px; font-weight: 600; font-size: .9rem; color: var(--ink); white-space: nowrap; cursor: pointer; }
+.menu-btn:hover, .voice-btn:hover { border-color: var(--gold); }
+.menu-btn svg, .voice-btn svg { width: 20px; height: 20px; flex: none; }
+.voice-btn[aria-pressed="false"] { opacity: .7; }
+.doors { flex: none; display: flex; gap: .5rem; flex-wrap: wrap; padding: .8rem 16px 0; max-width: 760px; width: 100%; margin: 0 auto; }
+.door { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem 1rem; border: 1px solid var(--line2); border-radius: 999px; background: var(--card); color: var(--ink); text-decoration: none; font-weight: 700; font-size: .92rem; }
+.door:hover { border-color: var(--gold); }
+.door.gold { background: var(--gold); color: var(--goldInk); border-color: var(--gold); }
+.page-title { flex: none; max-width: 760px; width: 100%; margin: 0 auto; padding: 1rem 16px 0; }
+.page-title h1 { font-family: 'Bricolage Grotesque','Inter',system-ui,sans-serif; font-weight: 800; font-size: clamp(1.8rem, 7vw, 2.6rem); letter-spacing: -.03em; line-height: 1.05; }
+.page-title h1 span { color: var(--gold); }
+.page-title p { color: var(--body); margin-top: .4rem; }
+#log { flex: 1; overflow-y: auto; padding: 18px 16px 8px; }
 .col { max-width: 720px; margin: 0 auto; }
 .msg { margin-bottom: 16px; display: flex; flex-direction: column; }
 .msg.me { align-items: flex-end; }
-.who { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--text3); margin-bottom: 4px; }
-.msg.ai .who { color: var(--amber); }
-.bubble { max-width: 92%; padding: 10px 14px; border: 1px solid var(--line); background: var(--panel); font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.msg.me .bubble { border-color: rgba(232,168,112,0.55); background: rgba(212,144,90,0.1); }
-.msg.ai .bubble { border-left: 2px solid var(--amber); }
-.bubble.err { border-color: var(--err); color: var(--err); }
-.dots span { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--amber); opacity: 0.3; animation: dot 1.2s infinite; }
+.who { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.msg.ai .who { color: var(--gold); }
+.bubble { max-width: 92%; padding: 12px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--body); font-size: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.me .bubble { border-color: var(--gold); background: var(--gold); color: var(--goldInk); font-weight: 600; border-bottom-right-radius: 6px; }
+.msg.ai .bubble { border-bottom-left-radius: 6px; }
+.bubble.err { border-color: #7a2e2e; background: #3a1d1d; color: var(--err); }
+.dots span { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--gold); opacity: .3; animation: dot 1.2s infinite; }
 .dots span:nth-child(2) { animation-delay: .2s; } .dots span:nth-child(3) { animation-delay: .4s; }
 @keyframes dot { 0%,100% { opacity: .25 } 50% { opacity: 1 } }
 .vcard { margin-top: 10px; width: 100%; max-width: 560px; }
-.pvBox { width: 100%; border: 1px solid var(--line); background: #000; }
+.pvBox { width: 100%; border: 1px solid var(--line2); border-radius: 16px; overflow: hidden; background: #000; }
 .pvBox.v { max-width: 320px; }
 .pvBox iframe { width: 100%; height: 100%; border: 0; display: block; }
 .vact { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-.chip, .btn { font: inherit; font-size: 12px; letter-spacing: 1px; cursor: pointer; padding: 7px 12px; border: 1px solid var(--amber); background: transparent; color: var(--amber2); border-radius: 0; text-transform: uppercase; }
-.chip:hover, .btn:hover { background: rgba(212,144,90,0.14); }
-.btn.solid { background: var(--amber); color: #1a1008; }
-.btn.solid:hover { background: var(--amber2); }
+.chip, .btn { font-size: .9rem; font-weight: 700; cursor: pointer; min-height: 44px; padding: .55rem 1rem; border: 1px solid var(--line2); background: var(--card); color: var(--ink); border-radius: 999px; }
+.chip:hover, .btn:hover { border-color: var(--gold); }
+.btn.solid { background: var(--gold); color: var(--goldInk); border-color: var(--gold); }
 .chip:disabled { opacity: .5; cursor: default; }
-#bar { flex: none; border-top: 1px solid var(--line); background: var(--panel); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
-#form { display: flex; gap: 8px; align-items: flex-end; }
-#msg { flex: 1; font: inherit; font-size: 16px; color: var(--text); background: rgba(0,0,0,0.45); border: 1px solid var(--line); padding: 10px 12px; resize: none; max-height: 140px; border-radius: 0; }
-#msg:focus, button:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
-#send { font: inherit; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; padding: 12px 16px; border: 1px solid var(--amber); background: var(--amber); color: #1a1008; border-radius: 0; }
+#bar { flex: none; border-top: 1px solid var(--line); background: rgba(18,17,16,.96); padding: 10px 16px calc(10px + max(env(safe-area-inset-bottom), var(--kb, 0px))); }
+#form { display: flex; gap: 8px; align-items: flex-end; background: var(--input); border: 1px solid var(--line2); border-radius: 24px; padding: .55rem .55rem .55rem .9rem; }
+#form:focus-within { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(255,198,26,.25); }
+#msg { flex: 1; font: inherit; font-size: 16px; color: var(--ink); background: transparent; border: 0; padding: 8px 4px; resize: none; max-height: 140px; }
+#msg::placeholder { color: var(--muted); }
+#msg:focus { outline: none; }
+#send { font-size: .95rem; font-weight: 800; cursor: pointer; min-height: 44px; padding: .65rem 1.2rem; border: 1px solid var(--gold); background: var(--gold); color: var(--goldInk); border-radius: 999px; }
 #send:disabled { opacity: .5; cursor: default; }
-.hint { font-size: 12px; color: var(--text3); margin-top: 6px; }
-.hdr-l { display: flex; align-items: center; gap: 12px; }
-.menu-btn { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--amber2); background: transparent; border: 1px solid var(--line); padding: 7px 12px; cursor: pointer; border-radius: 0; }
-.menu-btn:hover { border-color: var(--amber); }
-.menu-btn svg { width: 16px; height: 16px; }
-.ovl { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.hint { font-size: .85rem; color: var(--muted); margin-top: 8px; }
+.ovl { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .22s; }
 .ovl.on { opacity: 1; pointer-events: auto; }
-.menu { position: fixed; top: 0; bottom: 0; left: 0; width: min(330px, 88vw); z-index: 50; background: #0b1a2e; border-right: 1px solid var(--line); transform: translateX(-102%); transition: transform .28s ease; overflow-y: auto; padding: 16px 16px 28px; }
-.menu.on { transform: none; }
-.menu-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; color: var(--amber); letter-spacing: 4px; text-transform: uppercase; }
-.menu-x { font: inherit; font-size: 18px; color: var(--text3); background: transparent; border: 1px solid var(--line); width: 36px; height: 36px; cursor: pointer; border-radius: 0; }
-.menu-sec { margin-top: 18px; }
-.menu-lab { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--text3); margin-bottom: 8px; }
-.opt { display: block; width: 100%; text-align: left; font: inherit; color: var(--text); background: rgba(0,0,0,0.3); border: 1px solid var(--line); padding: 10px 12px; margin-bottom: 8px; cursor: pointer; border-radius: 0; }
-.opt:hover { border-color: var(--amber); }
-.opt[aria-pressed=true] { border-color: var(--amber2); background: rgba(212,144,90,0.14); }
-.opt b { display: block; font-weight: 400; color: var(--amber2); font-size: 15px; }
-.opt small { display: block; color: var(--text3); font-size: 12px; line-height: 1.4; margin-top: 2px; }
+.menu { position: fixed; top: 0; bottom: 0; left: 0; width: min(340px, 88vw); z-index: 50; background: var(--card); border-right: 1px solid var(--line); transform: translateX(-102%); transition: transform .22s ease; overflow-y: auto; padding: .8rem 14px 2rem; visibility: hidden; }
+.menu.on { transform: none; visibility: visible; }
+.menu-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .6rem; font-weight: 800; }
+.menu-x { font-size: 1.1rem; color: var(--ink); background: var(--card); border: 1px solid var(--line2); border-radius: 12px; width: 44px; height: 44px; cursor: pointer; }
+.menu-sec { margin-top: 1.1rem; }
+.menu-lab { font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); margin-bottom: .35rem; }
+.opt { display: block; width: 100%; text-align: left; font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 12px; padding: .65rem .8rem; margin-bottom: 8px; cursor: pointer; }
+.opt:hover { border-color: var(--gold); background: var(--hover); }
+.opt[aria-pressed=true] { border-color: var(--gold); background: var(--hover); }
+.opt b { display: block; font-weight: 700; font-size: .98rem; }
+.opt small { display: block; color: var(--muted); font-size: .82rem; line-height: 1.4; margin-top: 2px; }
 .opt.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .two .opt { margin: 0; text-align: center; }
 .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
-.sw { width: 64px; height: 40px; border: 2px solid transparent; cursor: pointer; padding: 0; position: relative; border-radius: 0; }
-.sw[aria-pressed=true] { border-color: var(--amber2); }
+.sw { width: 64px; height: 44px; border: 2px solid var(--line2); border-radius: 12px; cursor: pointer; padding: 0; position: relative; }
+.sw[aria-pressed=true] { border-color: var(--gold); }
 .sw i { position: absolute; right: 4px; bottom: 4px; width: 12px; height: 12px; border-radius: 50%; }
 .menu a.opt { text-decoration: none; }
+@media (max-width: 480px) { header { padding: .6rem 12px; } .logo { font-size: 1.1rem; } .voice-btn span { display: none; } .bubble { max-width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .menu, .ovl { transition: none; } .dots span { animation: none; } }
 </style>
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Tello", "item": "https://tello.live/"}, {"@type": "ListItem", "position": 2, "name": "Make a video", "item": "https://tello.live/make"}]}, {"@type": "WebApplication", "name": "Tello video maker", "applicationCategory": "MultimediaApplication", "operatingSystem": "Web", "url": "https://tello.live/make", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Type a few words and paste your website link to get a short narrated video you can play, share or download."}]}</script>
 </head>
 <body>
 <header>
-  <div class="hdr-l">
-    <button type="button" class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
-    <a class="logo" href="/">Tello</a>
-  </div>
-  <a class="back" href="/">Sample videos</a>
+  <button type="button" class="menu-btn" id="menuBtn" aria-label="Open video options" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+  <a class="logo" href="/"><img src="/brand/tello-mark.svg" width="34" height="34" alt="" /><b>tello<span>.live</span></b></a>
+  <button type="button" class="voice-btn" id="voiceBtn" aria-pressed="true" aria-label="Narration voice is on. Tap to turn it off" title="Narration voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span id="voiceLbl">Voice on</span></button>
 </header>
+<div class="page-title"><h1>Make a video. <span>Free.</span></h1><p>A few words and your website link. Tello writes it, voices it, builds it.</p></div>
+<div class="doors"><a class="door gold" href="/videos#samples">Sample videos</a><a class="door" href="/">Ask Tello</a><a class="door" href="/business">Tello for your business</a></div>
 <div class="ovl" id="ovl"></div>
 <nav class="menu" id="menu" aria-label="Video options" aria-hidden="true">
   <div class="menu-head"><span>Video options</span><button type="button" class="menu-x" id="menuX" aria-label="Close menu">&#x2715;</button></div>
@@ -112,10 +127,10 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 <div id="log" aria-live="polite"><div class="col" id="col"></div></div>
 <div id="bar"><div class="col">
   <form id="form" autocomplete="off">
-    <textarea id="msg" rows="2" maxlength="1200" placeholder="A few words about the video, and your website link" aria-label="Message"></textarea>
+    <textarea id="msg" rows="2" maxlength="1200" placeholder="Ask Tello to make a video: a few words and your website link" aria-label="Message"></textarea>
     <button id="send" type="submit">Send</button>
   </form>
-  <p class="hint">Free. The link is only read to write your video, and nothing is saved. Need a polished MP4 made for you? <a href="/videos">See samples and request one</a>.</p>
+  <p class="hint">Free. The link is only read to write your video, and nothing is saved. No PHI: never share resident names, medical details, medications, diagnoses, or care records. Need a polished MP4 made for you? <a href="/videos#samples">See samples and request one</a>.</p>
 </div></div>
 
 <script>
@@ -1008,6 +1023,7 @@ function renderMenu() {
     s.addEventListener('click', function () { setPref('look', k); }); c.appendChild(s);
   });
   $('mVoice').setAttribute('aria-pressed', String(prefs.voice)); $('mVoiceState').textContent = prefs.voice ? 'On' : 'Off';
+  var vb = $('voiceBtn'); if (vb) { vb.setAttribute('aria-pressed', String(prefs.voice)); $('voiceLbl').textContent = prefs.voice ? 'Voice on' : 'Voice off'; vb.setAttribute('aria-label', prefs.voice ? 'Narration voice is on. Tap to turn it off' : 'Narration voice is off. Tap to turn it on'); }
 }
 var NAMES = { style: { tello: 'the Tello style', animation: 'the animation style', slides: 'the slides style' }, shape: { wide: 'wide', tall: 'vertical' } };
 function setPref(k, val) {
@@ -1022,17 +1038,18 @@ $('menuX').addEventListener('click', function () { openMenu(false); });
 ovl.addEventListener('click', function () { openMenu(false); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menuEl.classList.contains('on')) openMenu(false); });
 $('mVoice').addEventListener('click', function () { prefs.voice = !prefs.voice; savePrefs(); renderMenu(); });
+$('voiceBtn').addEventListener('click', function () { prefs.voice = !prefs.voice; savePrefs(); renderMenu(); });
 $('mNew').addEventListener('click', function () { convo = []; current = null; lastLink = ''; col.textContent = ''; openMenu(false); var h = addMsg('ai', 'Fresh start. Tell me what the video is for in a few words, and paste your website link.'); addChips(h, [['Try an example', EXAMPLE]]); });
 renderMenu();
 
 $('form').addEventListener('submit', function (e) { e.preventDefault(); send(box.value); });
 box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(box.value); } });
 box.addEventListener('input', function () { box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight, 140) + 'px'; });
+if (window.visualViewport) { var kbFit = function () { var kb = Math.max(0, window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop); document.documentElement.style.setProperty('--kb', kb + 'px'); scrollDown(); }; window.visualViewport.addEventListener('resize', kbFit); window.visualViewport.addEventListener('scroll', kbFit); }
 
 var hi = addMsg('ai', 'Hi! I make short narrated videos.\n\nTell me what it is for in a few words, and paste your website link. I will write it and build it for you. You can then ask me to change anything, just like a normal chat.');
 addChips(hi, [['Try an example', EXAMPLE]]);
 window.__vc = { cfgFromSpec: cfgFromSpec, buildVideoHtml: buildVideoHtml };
 </script>
-  <script src="/js/tello-hub-widget.js" defer></script>
 </body>
 </html>
