@@ -65,8 +65,13 @@
     #chat .tc-box { padding: .7rem .6rem .6rem .7rem; border-radius: 24px; }
     #chat .tc-box textarea { font-size: 1.05rem; }
     #chat .tc-log { margin-bottom: 1rem; }
-    body.chatting #chat .tc-box { position: sticky; bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--kb, 0px)); z-index: 5; box-shadow: 0 14px 0 14px var(--bg); }
-    body.chatting #chat .tc-box:focus-within { box-shadow: 0 0 0 4px rgba(255,198,26,.3), 0 14px 0 14px var(--bg); }
+    /* Sticky stack while chatting: Share/Download row pinned at the bottom,
+       Ask box reserved 58px above it, so neither clips the other. Both rise
+       with --kb when the phone keyboard opens. */
+    body.chatting #chat .tc-box { position: sticky; bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--kb, 0px) + 58px); z-index: 5; box-shadow: 0 10px 0 10px var(--bg); }
+    body.chatting #chat .tc-box:focus-within { box-shadow: 0 0 0 4px rgba(255,198,26,.3), 0 10px 0 10px var(--bg); }
+    body.chatting #chat .tc-chattools { position: sticky; bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--kb, 0px)); z-index: 6; padding: .45rem 0 .1rem; background: var(--bg); box-shadow: 0 14px 0 14px var(--bg); }
+    body.chatting main { padding-bottom: calc(2.5rem + max(12px, env(safe-area-inset-bottom))); }
     body.chatting #chat .tc-starters { display: none; }
     #chat .tc-starters { justify-content: center; }
     .more { margin-top: 2rem; }
