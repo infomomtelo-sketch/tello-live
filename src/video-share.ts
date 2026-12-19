@@ -56,7 +56,8 @@ export async function handleVideoSharePost(request: Request, env: { PHOTOS?: R2B
   if (limited(ip)) return json({ error: "Too many uploads. Please try again later." }, 429);
   if (!env.PHOTOS) return json({ error: "Sharing is not switched on yet." }, 503);
   const buf = await request.arrayBuffer();
-  if (buf.byteLength < 1000 || buf.byteLength > MAX_BYTES) return json({ error: "That video is too big to share (10 MB max)." }, 413);
+  if (buf.byteLength < 1000) return json({ error: "That video file looks empty. Try recording it again." }, 400);
+  if (buf.byteLength > MAX_BYTES) return json({ error: "That video is too big to share (10 MB max)." }, 413);
   const ext = ctype === "video/mp4" ? "mp4" : "webm";
   const key = "videos/" + randKey(ext);
   await env.PHOTOS.put(key, buf, { httpMetadata: { contentType: ctype, cacheControl: "public, max-age=31536000" } });
