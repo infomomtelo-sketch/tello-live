@@ -46,6 +46,10 @@ header { position: sticky; top: 0; z-index: 20; display: flex; align-items: cent
 .page-title h1 { font-family: 'Bricolage Grotesque','Inter',system-ui,sans-serif; font-weight: 800; font-size: clamp(1.8rem, 7vw, 2.6rem); letter-spacing: -.03em; line-height: 1.05; }
 .page-title h1 span { color: var(--gold); }
 .page-title p { color: var(--body); margin-top: .4rem; }
+body.started .doors, body.started .page-title p { display: none; } /* more room for the video once a chat has begun */
+.ptrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+#newTop { flex: none; min-height: 44px; padding: 0 .95rem; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; border: 1px solid var(--line2); background: var(--card); color: var(--ink); border-radius: 999px; }
+#newTop:hover { border-color: var(--gold); }
 #log { flex: 1; overflow-y: auto; padding: 18px 16px 8px; }
 .col { max-width: 720px; margin: 0 auto; }
 .msg { margin-bottom: 16px; display: flex; flex-direction: column; }
@@ -78,6 +82,7 @@ header { position: sticky; top: 0; z-index: 20; display: flex; align-items: cent
 #send { font-size: .95rem; font-weight: 800; cursor: pointer; min-height: 44px; padding: .65rem 1.2rem; border: 1px solid var(--gold); background: var(--gold); color: var(--goldInk); border-radius: 999px; }
 #send:disabled { opacity: .5; cursor: default; }
 .hint { font-size: .85rem; color: var(--muted); margin-top: 8px; }
+.hint.small { font-size: .78rem; line-height: 1.35; margin-top: 6px; }
 #attach { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line2); background: transparent; color: var(--ink); font-size: 1.5rem; line-height: 1; cursor: pointer; }
 #attach:hover { border-color: var(--gold); }
 #pics { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 10px 4px; }
@@ -117,7 +122,7 @@ header { position: sticky; top: 0; z-index: 20; display: flex; align-items: cent
   <a class="logo" href="/"><img src="/brand/tello-mark.svg" width="34" height="34" alt="" /><b>tello<span>.live</span></b></a>
   <button type="button" class="voice-btn" id="voiceBtn" aria-pressed="true" aria-label="Narration voice is on. Tap to turn it off" title="Narration voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span id="voiceLbl">Voice on</span></button>
 </header>
-<div class="page-title"><h1>Make a video. <span>Free.</span></h1><p>A few words and your website link. Tello writes it, voices it, builds it.</p></div>
+<div class="page-title"><div class="ptrow"><h1>Make a video. <span>Free.</span></h1><button type="button" id="newTop">New chat</button></div><p>A few words and your website link. Tello writes it, voices it, builds it.</p></div>
 <div class="doors"><a class="door gold" href="/videos#samples">Sample videos</a><a class="door" href="/">Ask Tello</a><a class="door" href="/business">Tello for your business</a></div>
 <div class="ovl" id="ovl"></div>
 <nav class="menu" id="menu" aria-label="Video options" aria-hidden="true">
@@ -126,6 +131,7 @@ header { position: sticky; top: 0; z-index: 20; display: flex; align-items: cent
   <div class="menu-sec"><div class="menu-lab">Shape</div><div class="two" id="mShape"></div></div>
   <div class="menu-sec"><div class="menu-lab">Look</div><div class="swatches" id="mLook"></div></div>
   <div class="menu-sec"><div class="menu-lab">Sound</div><button type="button" class="opt row" id="mVoice" aria-pressed="true"><span><b>Spoken narration</b><small>Tello records a natural voice. Starts when you press Play.</small></span><span id="mVoiceState">On</span></button></div>
+  <div class="menu-sec"><div class="menu-lab">Good to know</div><p class="hint">Free. The link is only read to write your video, and nothing is saved. Pictures you add stay on your device. Only add pictures you own, with no residents, patients or children. No PHI: never share resident names, medical details, medications, diagnoses, or care records. Need a polished MP4 made for you? <a href="/videos#samples">See samples and request one</a>.</p></div>
   <div class="menu-sec"><div class="menu-lab">More</div>
     <a class="opt" href="/videos" ><b>Watch the Tello sample</b><small>See the kind of video we make, then ask for one.</small></a>
     <button type="button" class="opt" id="mNew"><b>Start a new video</b><small>Clears this chat.</small></button>
@@ -140,7 +146,7 @@ header { position: sticky; top: 0; z-index: 20; display: flex; align-items: cent
     <textarea id="msg" rows="2" maxlength="1200" placeholder="Make a video: a few words and your link" aria-label="Message"></textarea>
     <button id="send" type="submit">Send</button>
   </form>
-  <p class="hint">Free. The link is only read to write your video, and nothing is saved. Pictures you add stay on your device. Only add pictures you own, with no residents, patients or children. No PHI: never share resident names, medical details, medications, diagnoses, or care records. Need a polished MP4 made for you? <a href="/videos#samples">See samples and request one</a>.</p>
+  <p class="hint small">Free. Nothing is saved. Only add pictures you own, with no residents, patients or children. No PHI.</p>
 </div></div>
 
 <script>
@@ -991,7 +997,7 @@ function setBusy(b) { busy = b; sendBtn.disabled = b; box.disabled = b; }
 async function send(text) {
   text = String(text || '').trim(); if (!text || busy) return;
   if (/:\s*$/.test(text)) { box.value = text; box.focus(); return; } // a chip that needs a few more words
-  addMsg('me', text); box.value = ''; box.style.height = ''; convo.push({ role: 'user', content: text });
+  document.body.classList.add('started'); addMsg('me', text); box.value = ''; box.style.height = ''; convo.push({ role: 'user', content: text });
   setBusy(true);
   var wait = addMsg('ai', ''); var bub = wait.querySelector('.bubble'); bub.innerHTML = '<span class="dots"><span></span><span></span><span></span></span>';
   try {
@@ -1105,7 +1111,9 @@ ovl.addEventListener('click', function () { openMenu(false); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menuEl.classList.contains('on')) openMenu(false); });
 $('mVoice').addEventListener('click', function () { prefs.voice = !prefs.voice; savePrefs(); renderMenu(); });
 $('voiceBtn').addEventListener('click', function () { prefs.voice = !prefs.voice; savePrefs(); renderMenu(); });
-$('mNew').addEventListener('click', function () { convo = []; current = null; lastLink = ''; col.textContent = ''; mine = []; paintPics(); openMenu(false); var h = addMsg('ai', 'Fresh start. Tell me what the video is for in a few words, and paste your website link.'); addChips(h, [['Try an example', EXAMPLE]]); });
+function startOver() { document.body.classList.remove('started'); convo = []; current = null; lastLink = ''; col.textContent = ''; mine = []; paintPics(); openMenu(false); var h = addMsg('ai', 'Fresh start. Tell me what the video is for in a few words, and paste your website link.'); addChips(h, [['Try an example', EXAMPLE]]); }
+$('mNew').addEventListener('click', startOver);
+$('newTop').addEventListener('click', startOver);
 renderMenu();
 
 $('form').addEventListener('submit', function (e) { e.preventDefault(); send(box.value); });
