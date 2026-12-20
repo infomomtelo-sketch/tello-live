@@ -78,6 +78,13 @@ header { position: sticky; top: 0; z-index: 20; display: flex; align-items: cent
 #send { font-size: .95rem; font-weight: 800; cursor: pointer; min-height: 44px; padding: .65rem 1.2rem; border: 1px solid var(--gold); background: var(--gold); color: var(--goldInk); border-radius: 999px; }
 #send:disabled { opacity: .5; cursor: default; }
 .hint { font-size: .85rem; color: var(--muted); margin-top: 8px; }
+#attach { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line2); background: transparent; color: var(--ink); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+#attach:hover { border-color: var(--gold); }
+#pics { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 10px 4px; }
+#pics:empty { display: none; }
+.pic { position: relative; width: 56px; height: 56px; }
+.pic img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line2); display: block; }
+.pic button { position: absolute; top: -10px; right: -10px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line2); background: var(--card); color: var(--ink); font-size: .8rem; cursor: pointer; }
 .ovl { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .22s; }
 .ovl.on { opacity: 1; pointer-events: auto; }
 .menu { position: fixed; top: 0; bottom: 0; left: 0; width: min(340px, 88vw); z-index: 50; background: var(--card); border-right: 1px solid var(--line); transform: translateX(-102%); transition: transform .22s ease; overflow-y: auto; padding: .8rem 14px 2rem; visibility: hidden; }
@@ -126,11 +133,14 @@ header { position: sticky; top: 0; z-index: 20; display: flex; align-items: cent
 </nav>
 <div id="log" aria-live="polite"><div class="col" id="col"></div></div>
 <div id="bar"><div class="col">
+  <div id="pics" aria-label="Your pictures"></div>
   <form id="form" autocomplete="off">
-    <textarea id="msg" rows="2" maxlength="1200" placeholder="Ask Tello to make a video: a few words and your website link" aria-label="Message"></textarea>
+    <button id="attach" type="button" aria-label="Add your own pictures to the video" title="Add pictures">+</button>
+    <input id="picfile" type="file" accept="image/*" multiple hidden />
+    <textarea id="msg" rows="2" maxlength="1200" placeholder="Make a video: a few words and your link" aria-label="Message"></textarea>
     <button id="send" type="submit">Send</button>
   </form>
-  <p class="hint">Free. The link is only read to write your video, and nothing is saved. No PHI: never share resident names, medical details, medications, diagnoses, or care records. Need a polished MP4 made for you? <a href="/videos#samples">See samples and request one</a>.</p>
+  <p class="hint">Free. The link is only read to write your video, and nothing is saved. Pictures you add stay on your device. Only add pictures you own, with no residents, patients or children. No PHI: never share resident names, medical details, medications, diagnoses, or care records. Need a polished MP4 made for you? <a href="/videos#samples">See samples and request one</a>.</p>
 </div></div>
 
 <script>
@@ -899,7 +909,7 @@ function words(s) { return (s.match(/\S+/g) || []).length; }
 function ms(say) { return Math.round(Math.min(12, Math.max(3.6, words(say) / 2.4 + 1.4)) * 1000); }
 function cfgFromSpec(v) {
   var steps = v.steps, hook = v.hook || ('Meet ' + v.feature + '.'), scenes = [];
-  var imgs = (v.images || []).slice(0, 4);
+  var imgs = mine.concat(v.images || []).slice(0, 4); // your own pictures first, then the website's
   // What is SAID is written apart from what is SHOWN (the AI writes both). Older videos without spoken lines fall back to title + detail, without "Step N".
   var hookSay = v.hookSay || (hook + (v.tagline ? ' ' + v.tagline : ''));
   scenes.push({ kind: 'hook', kick: v.product, head: hook, sub: v.tagline, say: hookSay, img: imgs[0] || '', ms: ms(hookSay) });
@@ -927,7 +937,7 @@ async function addVoices(cfg) {
 }
 
 async function addVideo(v, m) {
-  var cfg = cfgFromSpec(v), note = null;
+  var cfg = cfgFromSpec(v), note = null; cfg.own = mine.length > 0;
   if (cfg.narrate && !voiceOff) { note = document.createElement('p'); note.className = 'hint'; note.textContent = 'Recording the voice...'; m.appendChild(note); scrollDown(); await addVoices(cfg); note.remove(); }
   var html = buildVideoHtml(cfg), tall = v.shape === 'tall';
   var card = document.createElement('div'); card.className = 'vcard';
@@ -955,13 +965,15 @@ async function addVideo(v, m) {
       sh.addEventListener('click', function () { recShare(cfg, v, mp4stat); });
       act.appendChild(sh);
     }
-    var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'btn'; cp.textContent = 'Copy link';
-    cp.addEventListener('click', function () { recCopyLink(cfg, v, mp4stat); });
-    act.appendChild(cp);
+    if (!cfg.own) { // no public link for a video that holds the visitor's own pictures
+      var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'btn'; cp.textContent = 'Copy link';
+      cp.addEventListener('click', function () { recCopyLink(cfg, v, mp4stat); });
+      act.appendChild(cp);
+    }
   }
   m.appendChild(act);
   var mp4note = document.createElement('p'); mp4note.className = 'hint';
-  mp4note.textContent = mp ? 'Download MP4 saves the video as a file on your device. Copy link uploads it to tello.live — anyone with the link can watch it.' : 'This browser cannot record a video file — use Download HTML to keep it.';
+  mp4note.textContent = mp ? (cfg.own ? 'Download MP4 saves the video as a file on your device. There is no public link for videos with your own pictures.' : 'Download MP4 saves the video as a file on your device. Copy link uploads it to tello.live — anyone with the link can watch it.') : 'This browser cannot record a video file — use Download HTML to keep it.';
   m.appendChild(mp4note);
   var mp4stat = document.createElement('p'); mp4stat.className = 'hint'; mp4stat.style.display = 'none'; m.appendChild(mp4stat);
   var tip = document.createElement('p'); tip.className = 'hint'; tip.textContent = 'Press Play in the video. Sound starts after you press Play.'; m.appendChild(tip);
@@ -998,6 +1010,60 @@ async function send(text) {
   }
   setBusy(false); box.focus();
 }
+
+/* ───────────────────────── Your own pictures ─────────────────────────
+   Chosen on this device, shrunk in this browser and kept only in this page. They are never sent to
+   tello.live or to the AI. They are used first in the video, then the website's pictures. A video that
+   holds them has no public "Copy link" (that would put them on a public tello.live page). */
+var mine = [], MAX_MINE = 4, MAX_SIDE = 1280, MAX_PIC_FILE = 20 * 1024 * 1024;
+var picsEl = $('pics'), picFile = $('picfile');
+function shrinkPic(file) {
+  return new Promise(function (res, rej) {
+    if (!/^image\//.test(file.type || '')) { rej(new Error('Please choose a picture (JPG or PNG).')); return; }
+    if (file.size > MAX_PIC_FILE) { rej(new Error('That picture is too large. Please choose one under 20 MB.')); return; }
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function () {
+      URL.revokeObjectURL(url);
+      var w = im.naturalWidth, h = im.naturalHeight;
+      if (!w || !h) { rej(new Error('That picture could not be opened. Please try a JPG or PNG.')); return; }
+      var k = Math.min(1, MAX_SIDE / Math.max(w, h)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      res(c.toDataURL('image/jpeg', 0.85)); // re-drawing also drops the photo's location and camera details
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); rej(new Error('That picture could not be opened. Please try a JPG or PNG.')); };
+    im.src = url;
+  });
+}
+function paintPics() {
+  picsEl.textContent = '';
+  mine.forEach(function (d, i) {
+    var w = document.createElement('div'); w.className = 'pic';
+    var im = document.createElement('img'); im.src = d; im.alt = 'Your picture ' + (i + 1); w.appendChild(im);
+    var x = document.createElement('button'); x.type = 'button'; x.textContent = '\u2715'; x.setAttribute('aria-label', 'Remove picture ' + (i + 1));
+    x.addEventListener('click', function () {
+      mine.splice(i, 1); paintPics();
+      if (current && !busy) addVideo(current, addMsg('ai', 'Removed that picture. Here is the video without it.'));
+    });
+    w.appendChild(x); picsEl.appendChild(w);
+  });
+}
+async function addPics(files) {
+  var list = Array.prototype.slice.call(files || []), room = MAX_MINE - mine.length, added = 0, err = '';
+  if (!list.length) return;
+  if (room <= 0) { addMsg('ai', 'You can add up to ' + MAX_MINE + ' pictures. Remove one to add another.', 'err'); return; }
+  for (var i = 0; i < list.length && added < room; i++) {
+    try { mine.push(await shrinkPic(list[i])); added++; } catch (e) { err = e && e.message ? e.message : 'That picture could not be used.'; }
+  }
+  if (list.length > added && !err) err = 'Only ' + MAX_MINE + ' pictures fit in one video.';
+  paintPics();
+  if (!added) { addMsg('ai', err, 'err'); return; }
+  var msg = 'Added ' + added + (added === 1 ? ' picture' : ' pictures') + '. They stay on your device and are not sent to Tello or the AI. There is no public link for a video with your own pictures; download it instead.' + (err ? ' ' + err : '');
+  if (current && !busy) addVideo(current, addMsg('ai', msg + ' Here is the video with them.'));
+  else addMsg('ai', msg + (current ? '' : ' Now tell me what the video is for and paste your website link.'));
+}
+$('attach').addEventListener('click', function () { picFile.click(); });
+picFile.addEventListener('change', function () { var f = picFile.files; addPics(f).then(function () { picFile.value = ''; }); });
 
 /* ───────────────────────── Slide menu ───────────────────────── */
 var menuEl = $('menu'), ovl = $('ovl'), menuBtn = $('menuBtn');
@@ -1039,7 +1105,7 @@ ovl.addEventListener('click', function () { openMenu(false); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menuEl.classList.contains('on')) openMenu(false); });
 $('mVoice').addEventListener('click', function () { prefs.voice = !prefs.voice; savePrefs(); renderMenu(); });
 $('voiceBtn').addEventListener('click', function () { prefs.voice = !prefs.voice; savePrefs(); renderMenu(); });
-$('mNew').addEventListener('click', function () { convo = []; current = null; lastLink = ''; col.textContent = ''; openMenu(false); var h = addMsg('ai', 'Fresh start. Tell me what the video is for in a few words, and paste your website link.'); addChips(h, [['Try an example', EXAMPLE]]); });
+$('mNew').addEventListener('click', function () { convo = []; current = null; lastLink = ''; col.textContent = ''; mine = []; paintPics(); openMenu(false); var h = addMsg('ai', 'Fresh start. Tell me what the video is for in a few words, and paste your website link.'); addChips(h, [['Try an example', EXAMPLE]]); });
 renderMenu();
 
 $('form').addEventListener('submit', function (e) { e.preventDefault(); send(box.value); });
