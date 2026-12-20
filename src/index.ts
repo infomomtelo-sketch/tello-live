@@ -4,6 +4,7 @@
  */
 import { type HubEnv } from "./tello-hub";
 import { handleVideoMaker } from "./video-maker";
+import { handleLandingMaker } from "./landing-maker";
 import { handleVideoSharePost, handleVideoShareGet } from "./video-share";
 import { handleVideoRequest } from "./video-request";
 import { handleVideoPay } from "./video-pay";
@@ -140,6 +141,8 @@ export default {
         if (pay) return pay;
         const maker = await handleVideoMaker(request, env, url);
         if (maker) return maker;
+        const landing = await handleLandingMaker(request, env, url);
+        if (landing) return landing;
         const share = await handleVideoSharePost(request, env, url);
         if (share) return share;
       } catch (err) {

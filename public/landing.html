@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Make a free landing page for your business | Tello</title>
+<meta name="description" content="Tell the chat a few words and paste your website link. Get a simple landing page you can preview and download as one HTML file you own. Free.">
+<link rel="canonical" href="https://tello.live/landing">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tello">
+<meta property="og:title" content="Make a free landing page for your business">
+<meta property="og:description" content="A few words and your link. Get one landing page you download and own. Free.">
+<meta property="og:url" content="https://tello.live/landing">
+<meta property="og:image" content="https://tello.live/brand/tello-og-1200x630.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121110">
+<link rel="icon" href="/brand/tello-mark.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/tello-icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/brand/tello-apple-touch-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root { color-scheme: dark; --bg:#121110; --card:#1b1a17; --input:#1d1c19; --ink:#f6f1e6; --body:#c9c1b0; --muted:#a39c8e; --line:#2c2a26; --line2:#3a352a; --gold:#ffc61a; --goldInk:#1a1400; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; min-height: 100dvh; display: flex; flex-direction: column; }
+a { color: var(--gold); }
+button, textarea { font: inherit; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+header { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 20; }
+header .wrap { max-width: 760px; margin: 0 auto; padding: .6rem 16px; display: flex; align-items: center; gap: .6rem; }
+.brand { display: inline-flex; align-items: center; gap: .55rem; font-family: 'Bricolage Grotesque','Inter',system-ui,sans-serif; font-weight: 800; font-size: 1.25rem; letter-spacing: -.02em; text-decoration: none; color: var(--ink); }
+.brand span { color: var(--gold); }
+main { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 18px 16px 24px; }
+.ptrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+h1 { font-family: 'Bricolage Grotesque','Inter',system-ui,sans-serif; font-size: clamp(1.9rem, 6vw, 2.6rem); line-height: 1.05; letter-spacing: -.02em; }
+h1 span { color: var(--gold); }
+.lede { color: var(--body); margin-top: .5rem; }
+.pill { background: var(--card); color: var(--ink); border: 1px solid var(--line2); border-radius: 999px; min-height: 44px; padding: 0 1rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.pill:hover { border-color: var(--gold); }
+#log { margin-top: 1.1rem; display: flex; flex-direction: column; gap: .8rem; }
+.msg { max-width: 92%; padding: .65rem .9rem; border-radius: 16px; background: var(--card); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.me { align-self: flex-end; background: #2a2412; border-color: var(--line2); }
+.msg.err { border-color: #7a3030; color: #ffb4b4; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.chip { background: var(--card); color: var(--ink); border: 1px solid var(--line2); border-radius: 999px; min-height: 44px; padding: .45rem 1rem; cursor: pointer; text-align: left; }
+.chip:hover { border-color: var(--gold); }
+.result { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px; }
+.result iframe { width: 100%; height: 440px; border: 0; border-radius: 12px; background: #fff; display: block; }
+.acts { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 12px; }
+.gold { background: var(--gold); color: var(--goldInk); border: 0; border-radius: 999px; min-height: 48px; padding: 0 1.4rem; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+.note { color: var(--muted); font-size: .88rem; margin-top: 10px; }
+.upgrade { margin-top: 12px; border: 1px solid var(--line2); border-radius: 14px; padding: 12px 14px; background: #17160f; }
+.upgrade b { display: block; margin-bottom: 2px; }
+.upgrade p { color: var(--body); font-size: .93rem; }
+.upgrade a.gold { margin-top: 10px; min-height: 44px; }
+#bar { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); }
+#bar .in { max-width: 760px; margin: 0 auto; }
+form { display: flex; gap: .6rem; align-items: flex-end; background: var(--input); border: 1.5px solid var(--line2); border-radius: 22px; padding: 8px 8px 8px 14px; }
+form:focus-within { border-color: var(--gold); }
+textarea { flex: 1; background: transparent; border: 0; color: var(--ink); resize: none; max-height: 7.5rem; min-height: 2.6rem; padding: .5rem 0; outline: none; }
+textarea::placeholder { color: var(--muted); }
+#send { background: var(--gold); color: var(--goldInk); border: 0; border-radius: 999px; min-height: 44px; padding: 0 1.2rem; font-weight: 700; cursor: pointer; }
+#send:disabled { opacity: .6; }
+.hint { color: var(--muted); font-size: .78rem; line-height: 1.35; margin-top: 6px; }
+@media (prefers-reduced-motion: no-preference) { .dots::after { content: ''; animation: d 1.2s steps(4) infinite; } @keyframes d { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } } }
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Tello","item":"https://tello.live/"},{"@type":"ListItem","position":2,"name":"Make a landing page","item":"https://tello.live/landing"}]},{"@type":"WebPage","name":"Make a free landing page","url":"https://tello.live/landing","description":"Chat a few words and your website link, then download one landing page you own."}]}</script>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="/"><img src="/brand/tello-mark.svg" width="36" height="36" alt="" style="border-radius:9px"><b>tello<span>.live</span></b></a></div></header>
+<main>
+  <div class="ptrow"><h1>Make a landing page. <span>Free.</span></h1><button type="button" class="pill" id="newTop">New chat</button></div>
+  <p class="lede">A few words about your business and your website link, if you have one. Tello writes one page you can preview and download.</p>
+  <div id="log" aria-live="polite"></div>
+</main>
+<div id="bar"><div class="in">
+  <form id="f">
+    <textarea id="msg" rows="1" placeholder="Your business, what you do, and your link" aria-label="Message" maxlength="1000" enterkeyhint="send"></textarea>
+    <button type="submit" id="send">Send</button>
+  </form>
+  <p class="hint">Free. Nothing is saved or hosted. Business details only: no residents, patients or PHI.</p>
+</div></div>
+<script>
+(function () {
+  'use strict';
+  var UPGRADE_URL = '/build'; // where the upgrade note points; switch to https://build.tello.live when that address is live
+  var $ = function (id) { return document.getElementById(id); };
+  var log = $('log'), box = $('msg'), send = $('send');
+  var convo = [], current = null, facts = '', lastLink = '', look = 'tello', busy = false;
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function scroll() { window.scrollTo({ top: document.body.scrollHeight }); }
+  function addMsg(who, text, extra) { var m = el('div', 'msg ' + who + (extra ? ' ' + extra : ''), text); log.appendChild(m); scroll(); return m; }
+
+  function slug(s) { return String(s || 'landing-page').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'landing-page'; }
+
+  function addResult(page, html) {
+    var wrap = el('div', 'result'), fr = el('iframe');
+    fr.setAttribute('sandbox', ''); // preview only: no scripts, no forms, no navigation
+    fr.setAttribute('title', 'Preview of your landing page');
+    fr.srcdoc = html;
+    wrap.appendChild(fr);
+    var acts = el('div', 'acts');
+    var dl = el('button', 'gold', 'Download HTML'); dl.type = 'button';
+    dl.onclick = function () {
+      var a = document.createElement('a'), url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      a.href = url; a.download = slug(page.business) + '-landing-page.html'; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+    };
+    acts.appendChild(dl);
+    wrap.appendChild(acts);
+    wrap.appendChild(el('p', 'note', 'Replace anything in [brackets] and check every fact before you publish. Tello can be wrong. You own this file and can host it anywhere. It is not saved or hosted here.'));
+    var up = el('div', 'upgrade');
+    up.appendChild(el('b', null, 'Want a full website?'));
+    up.appendChild(el('p', null, 'This is one page. Build a full website with more pages, and keep owning it.'));
+    var a = el('a', 'gold', 'Build a full website'); a.href = UPGRADE_URL;
+    up.appendChild(a);
+    wrap.appendChild(up);
+    var chips = el('div', 'chips'); chips.style.marginTop = '12px';
+    ['Make it darker', 'Different look', 'Shorter'].forEach(function (t) { var c = el('button', 'chip', t); c.type = 'button'; c.onclick = function () { say(t); }; chips.appendChild(c); });
+    wrap.appendChild(chips);
+    log.appendChild(wrap); scroll();
+  }
+
+  function say(text) {
+    text = String(text || '').trim();
+    if (!text || busy) return;
+    busy = true; send.disabled = true;
+    addMsg('me', text); box.value = ''; grow();
+    convo.push({ role: 'user', content: text });
+    var wait = addMsg('bot', 'Writing your page', 'dots');
+    fetch('/api/public/landing-chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: convo.slice(-8), page: current, look: look, lastLink: lastLink, knownFacts: facts }) })
+      .then(function (r) { return r.json().catch(function () { return { error: 'Something went wrong. Please try again.' }; }); })
+      .then(function (d) {
+        wait.remove();
+        if (d.error) { addMsg('bot', d.error, 'err'); convo.pop(); return; }
+        if (d.reply) { addMsg('bot', d.reply); convo.push({ role: 'assistant', content: d.reply }); }
+        if (d.link) lastLink = d.link;
+        if (d.facts) facts = d.facts;
+        if (d.page && d.html) { current = d.page; look = d.page.look || look; addResult(d.page, d.html); }
+      })
+      .catch(function () { wait.remove(); addMsg('bot', 'I could not reach Tello. Check your connection and try again.', 'err'); convo.pop(); })
+      .then(function () { busy = false; send.disabled = false; box.focus(); });
+  }
+
+  function start() {
+    log.textContent = ''; convo = []; current = null; facts = ''; lastLink = ''; look = 'tello';
+    addMsg('bot', 'Tell me your business name, what you do, and your website link if you have one. I will write one landing page you can download.');
+    var chips = el('div', 'chips'), ex = 'Acme Plumbing in Fresno. We fix leaks and clogged drains. acmeplumbing.example.com';
+    var c = el('button', 'chip', 'Example: ' + ex); c.type = 'button'; c.onclick = function () { box.value = ex; grow(); box.focus(); }; chips.appendChild(c);
+    log.appendChild(chips);
+  }
+  function grow() { box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight, 120) + 'px'; }
+
+  $('f').addEventListener('submit', function (e) { e.preventDefault(); say(box.value); });
+  box.addEventListener('input', grow);
+  box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); say(box.value); } });
+  $('newTop').addEventListener('click', start);
+  start();
+})();
+</script>
+<script src="/js/tello-menu.js" defer></script>
+</body>
+</html>
