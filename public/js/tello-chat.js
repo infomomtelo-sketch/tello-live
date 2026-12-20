@@ -619,6 +619,12 @@
     }
 
     renderStarters(); render(); fit();
+    // A question saved with no answer (the page was closed or the phone slept mid-reply): say so and offer Retry, instead of a silent blank.
+    if (msgs.length && msgs[msgs.length - 1].role === 'user') {
+      var un = h('div', 'tc-err'); un.setAttribute('role', 'alert'); un.appendChild(h('span', null, 'This question did not get an answer. Please try again.'));
+      var ur = h('button', null, 'Retry'); ur.type = 'button'; ur.addEventListener('click', function () { un.remove(); ask(); });
+      un.appendChild(ur); log.appendChild(un); toEnd(false);
+    }
     if (opts.config !== false) fetch(API + '/config').then(function (r) { return r.json(); }).then(function (j) { applyCaps(j.capabilities); }).catch(function () {});
     return {
       el: root, reset: reset, stop: stop, focus: function () { ta.focus(); }, voice: openVoice,
