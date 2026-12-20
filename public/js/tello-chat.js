@@ -314,10 +314,10 @@
 
     /* ───────── rendering ───────── */
     // The page scrolls the window; the bubble scrolls its message list.
-    var near = function () { return page ? (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 160) : (log.scrollHeight - log.scrollTop - log.clientHeight < 160); };
+    var near = function () { return page ? (root.getBoundingClientRect().bottom <= window.innerHeight + 160) : (log.scrollHeight - log.scrollTop - log.clientHeight < 160); };
     function toEnd(force) {
       if (!force && !near()) return;
-      if (page) window.scrollTo(0, document.documentElement.scrollHeight);
+      if (page) window.scrollTo(0, Math.max(0, root.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + 12)); // end of the chat, not of the page: the notes under it stay below the fold
       else log.scrollTop = log.scrollHeight;
     }
     function chip(text, primary) {
@@ -619,6 +619,8 @@
     }
 
     renderStarters(); render(); fit();
+    // A restored chat: once the page layout settles (the opening hero folds away), put the chat's end in view. A short chat stays at the top.
+    if (page && msgs.length) setTimeout(function () { toEnd(true); }, 600);
     // A question saved with no answer (the page was closed or the phone slept mid-reply): say so and offer Retry, instead of a silent blank.
     if (msgs.length && msgs[msgs.length - 1].role === 'user') {
       var un = h('div', 'tc-err'); un.setAttribute('role', 'alert'); un.appendChild(h('span', null, 'This question did not get an answer. Please try again.'));
