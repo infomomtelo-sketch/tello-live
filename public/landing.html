@@ -58,6 +58,16 @@ h1 span { color: var(--gold); }
 #bar .in { max-width: 760px; margin: 0 auto; }
 form { display: flex; gap: .6rem; align-items: flex-end; background: var(--input); border: 1.5px solid var(--line2); border-radius: 22px; padding: 8px 8px 8px 14px; }
 form:focus-within { border-color: var(--gold); }
+details.samples { margin-top: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 0 14px; }
+details.samples summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.sp { border-top: 1px solid var(--line); padding: 12px 0; }
+.sp h2 { font-size: 1rem; }
+.sp .tag { display: inline-block; font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 1px 9px; margin-left: 6px; background: #2a2412; color: var(--gold); border: 1px solid var(--line2); vertical-align: middle; }
+.sp .tag.soon { background: transparent; color: var(--muted); }
+.sp p.q { margin-top: 6px; color: var(--body); font-size: .93rem; background: var(--input); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; overflow-wrap: anywhere; }
+.sp .note2 { color: var(--muted); font-size: .82rem; margin-top: 6px; }
+.sp .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 8px; }
+.sp .row .pill { min-height: 44px; }
 textarea.big { min-height: 9rem; max-height: 45dvh; }
 textarea { flex: 1; background: transparent; border: 0; color: var(--ink); resize: none; max-height: 7.5rem; min-height: 2.6rem; padding: .5rem 0; outline: none; }
 textarea::placeholder { color: var(--muted); }
@@ -73,6 +83,28 @@ textarea::placeholder { color: var(--muted); }
 <main>
   <div class="ptrow"><h1>Make a landing page. <span>Free.</span></h1><button type="button" class="pill" id="newTop">New chat</button></div>
   <p class="lede">A few words about your business and your website link, if you have one. Tello writes one page you can preview and download. <a href="/landing-sample" target="_blank" rel="noopener">See a sample page</a></p>
+  <details class="samples" id="samples">
+    <summary>Sample prompts for any small business</summary>
+    <div class="sp">
+      <h2>1. Landing page<span class="tag">Live now</span></h2>
+      <p class="q" id="sp1">I run [business name], a [type of business] in [city]. We [main services, in a few words]. Our customers are [who you serve]. Call [phone] or email [email]. Hours: [hours]. Website: [link, if you have one]. Make a simple landing page with a clear call to action.</p>
+      <div class="row"><button type="button" class="pill" id="use1">Use this prompt</button></div>
+      <p class="note2">Fill in the [brackets] first. For a full website after this page, use the Build a full website button on your result.</p>
+    </div>
+    <div class="sp">
+      <h2>2. Social media posts<span class="tag">Live now</span></h2>
+      <p class="q" id="sp2a">Make a short video for [business name] about [one offer, service or tip]. Friendly, plain words. End with: [call to action]. My link: [website].</p>
+      <div class="row"><a class="pill" href="/make" style="display:inline-flex;align-items:center;text-decoration:none">Open the video maker</a><button type="button" class="pill" data-copy="sp2a">Copy</button></div>
+      <p class="q" id="sp2b">Write 3 short [Instagram or Facebook] captions for a video about [topic] for my [type of business] in [city]. Friendly tone, one call to action each, no made-up claims.</p>
+      <div class="row"><a class="pill" href="/" style="display:inline-flex;align-items:center;text-decoration:none">Ask the Tello chat</a><button type="button" class="pill" data-copy="sp2b">Copy</button></div>
+      <p class="note2">The video maker makes the video and the Tello chat drafts the text. They are two steps today.</p>
+    </div>
+    <div class="sp">
+      <h2>3. Cold email outreach<span class="tag soon">Coming soon with Gold Tello</span></h2>
+      <p class="q" id="sp3">I run [business name], a [type of business] in [city]. I want to reach [type of customer] who need [problem we solve]. Offer: [what you provide]. Tone: [friendly or professional]. Reply to: [email]. Postal address: [address]. Write a first email and 2 follow-ups, and let people opt out.</p>
+      <p class="note2">Not available yet. This shows the kind of brief it will take. Real outreach needs a postal address, an opt-out and an honest subject line.</p>
+    </div>
+  </details>
   <div id="log" aria-live="polite"></div>
 </main>
 <div id="bar"><div class="in">
@@ -157,6 +189,15 @@ textarea::placeholder { color: var(--muted); }
   $('f').addEventListener('submit', function (e) { e.preventDefault(); say(box.value); });
   box.addEventListener('input', grow);
   box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); say(box.value); } });
+  $('use1').addEventListener('click', function () { box.value = $('sp1').textContent; grow(); $('samples').open = false; box.focus(); box.scrollIntoView({ block: 'center' }); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function (b) {
+    b.addEventListener('click', function () {
+      var t = $(b.getAttribute('data-copy')).textContent;
+      var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { b.textContent = 'Press and hold the text to copy'; });
+      else { b.textContent = 'Press and hold the text to copy'; }
+    });
+  });
   $('newTop').addEventListener('click', start);
   start();
 })();
