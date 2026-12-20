@@ -72,6 +72,10 @@
     body.chatting #chat .tc-box:focus-within { box-shadow: 0 0 0 4px rgba(255,198,26,.3), 0 10px 0 10px var(--bg); }
     body.chatting #chat .tc-chattools { position: sticky; bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--kb, 0px)); z-index: 6; padding: .45rem 0 .1rem; background: var(--bg); box-shadow: 0 14px 0 14px var(--bg); }
     body.chatting main { padding-bottom: calc(2.5rem + max(12px, env(safe-area-inset-bottom))); }
+    /* Short chat: make the chat area at least a screen tall so the Ask box and Share row sit at the bottom, not under the last message.
+       Slightly too tall is harmless: the sticky rules above pin them to the bottom edge. The privacy note then sits below the fold, as in a long chat. */
+    body.chatting #chat { min-height: calc(100vh - 140px); min-height: calc(100dvh - 140px); display: flex; flex-direction: column; }
+    body.chatting #chat .tc-log { flex: 1 1 auto; }
     body.chatting #chat .tc-starters { display: none; }
     #chat .tc-starters { justify-content: center; }
     .more { margin-top: 2rem; }
