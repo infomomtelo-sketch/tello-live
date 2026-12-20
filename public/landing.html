@@ -58,6 +58,7 @@ h1 span { color: var(--gold); }
 #bar .in { max-width: 760px; margin: 0 auto; }
 form { display: flex; gap: .6rem; align-items: flex-end; background: var(--input); border: 1.5px solid var(--line2); border-radius: 22px; padding: 8px 8px 8px 14px; }
 form:focus-within { border-color: var(--gold); }
+textarea.big { min-height: 9rem; max-height: 45dvh; }
 textarea { flex: 1; background: transparent; border: 0; color: var(--ink); resize: none; max-height: 7.5rem; min-height: 2.6rem; padding: .5rem 0; outline: none; }
 textarea::placeholder { color: var(--muted); }
 #send { background: var(--gold); color: var(--goldInk); border: 0; border-radius: 999px; min-height: 44px; padding: 0 1.2rem; font-weight: 700; cursor: pointer; }
@@ -76,10 +77,10 @@ textarea::placeholder { color: var(--muted); }
 </main>
 <div id="bar"><div class="in">
   <form id="f">
-    <textarea id="msg" rows="1" placeholder="Your business, what you do, and your link" aria-label="Message" maxlength="1000" enterkeyhint="send"></textarea>
+    <textarea id="msg" rows="1" placeholder="Your business, what you do, and your link" aria-label="Message" maxlength="8000" enterkeyhint="send"></textarea>
     <button type="submit" id="send">Send</button>
   </form>
-  <p class="hint">Free. Nothing is saved or hosted. Business details only: no residents, patients or PHI.</p>
+  <p class="hint">Have a brief from another builder? Paste it above, up to 8,000 characters. Free. Nothing is saved or hosted. Business details only: no residents, patients or PHI.</p>
 </div></div>
 <script>
 (function () {
@@ -127,7 +128,7 @@ textarea::placeholder { color: var(--muted); }
     text = String(text || '').trim();
     if (!text || busy) return;
     busy = true; send.disabled = true;
-    addMsg('me', text); box.value = ''; grow();
+    addMsg('me', text.length > 400 ? text.slice(0, 300).trim() + '\n\n[Long brief sent, ' + text.length + ' characters]' : text); box.value = ''; grow();
     convo.push({ role: 'user', content: text });
     var wait = addMsg('bot', 'Writing your page', 'dots');
     fetch('/api/public/landing-chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: convo.slice(-8), page: current, look: look, lastLink: lastLink, knownFacts: facts }) })
@@ -151,7 +152,7 @@ textarea::placeholder { color: var(--muted); }
     var c = el('button', 'chip', 'Example: ' + ex); c.type = 'button'; c.onclick = function () { box.value = ex; grow(); box.focus(); }; chips.appendChild(c);
     log.appendChild(chips);
   }
-  function grow() { box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight, 120) + 'px'; }
+  function grow() { box.classList.toggle('big', box.value.length > 300); box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight, box.classList.contains('big') ? Math.round(window.innerHeight * .45) : 120) + 'px'; }
 
   $('f').addEventListener('submit', function (e) { e.preventDefault(); say(box.value); });
   box.addEventListener('input', grow);
