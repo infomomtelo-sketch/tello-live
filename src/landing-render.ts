@@ -62,7 +62,7 @@ export function sanitizeLanding(raw: any, source: string, fallbackLook: LandingL
   };
 }
 
-const PALETTE: Record<LandingLook, { bg: string; ink: string; muted: string; card: string; line: string; accent: string; accentInk: string }> = {
+export const PALETTE: Record<LandingLook, { bg: string; ink: string; muted: string; card: string; line: string; accent: string; accentInk: string }> = {
   tello: { bg: "#faf8f4", ink: "#16181b", muted: "#5d636a", card: "#ffffff", line: "#e4dfd6", accent: "#1f5c45", accentInk: "#ffffff" },
   ocean: { bg: "#f2f8fb", ink: "#0f2a3a", muted: "#4b6472", card: "#ffffff", line: "#d3e4ee", accent: "#0b6e99", accentInk: "#ffffff" },
   sand: { bg: "#fbf6ec", ink: "#2b2112", muted: "#6b5d48", card: "#ffffff", line: "#eadfca", accent: "#9a5314", accentInk: "#ffffff" },

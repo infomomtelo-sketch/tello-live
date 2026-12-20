@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Build a free website for your business | Tello</title>
+<meta name="description" content="Tell the chat a few words or paste your brief and your website link. Get a small multi-page website you can preview and download as plain files you own. Free.">
+<link rel="canonical" href="https://tello.live/builder">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tello">
+<meta property="og:title" content="Build a free website for your business">
+<meta property="og:description" content="A few words and your link. Get a small website you download and own. Free.">
+<meta property="og:url" content="https://tello.live/builder">
+<meta property="og:image" content="https://tello.live/brand/tello-og-1200x630.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121110">
+<link rel="icon" href="/brand/tello-mark.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/tello-icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/brand/tello-apple-touch-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root { color-scheme: dark; --bg:#121110; --card:#1b1a17; --input:#1d1c19; --ink:#f6f1e6; --body:#c9c1b0; --muted:#a39c8e; --line:#2c2a26; --line2:#3a352a; --gold:#ffc61a; --goldInk:#1a1400; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; min-height: 100dvh; display: flex; flex-direction: column; }
+a { color: var(--gold); }
+button, textarea { font: inherit; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+header { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 20; }
+header .wrap { max-width: 760px; margin: 0 auto; padding: .6rem 16px; display: flex; align-items: center; gap: .6rem; }
+.brand { display: inline-flex; align-items: center; gap: .55rem; font-family: 'Bricolage Grotesque','Inter',system-ui,sans-serif; font-weight: 800; font-size: 1.25rem; letter-spacing: -.02em; text-decoration: none; color: var(--ink); }
+.brand span { color: var(--gold); }
+main { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 18px 16px 24px; }
+.ptrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+h1 { font-family: 'Bricolage Grotesque','Inter',system-ui,sans-serif; font-size: clamp(1.9rem, 6vw, 2.6rem); line-height: 1.05; letter-spacing: -.02em; }
+h1 span { color: var(--gold); }
+.lede { color: var(--body); margin-top: .5rem; }
+.pill { background: var(--card); color: var(--ink); border: 1px solid var(--line2); border-radius: 999px; min-height: 44px; padding: 0 1rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.pill:hover { border-color: var(--gold); }
+#log { margin-top: 1.1rem; display: flex; flex-direction: column; gap: .8rem; }
+.msg { max-width: 92%; padding: .65rem .9rem; border-radius: 16px; background: var(--card); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.me { align-self: flex-end; background: #2a2412; border-color: var(--line2); }
+.msg.err { border-color: #7a3030; color: #ffb4b4; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.chip { background: var(--card); color: var(--ink); border: 1px solid var(--line2); border-radius: 999px; min-height: 44px; padding: .45rem 1rem; cursor: pointer; text-align: left; }
+.chip:hover { border-color: var(--gold); }
+.result { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px; }
+.result iframe { width: 100%; height: 440px; border: 0; border-radius: 12px; background: #fff; display: block; }
+.acts { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 12px; }
+.gold { background: var(--gold); color: var(--goldInk); border: 0; border-radius: 999px; min-height: 48px; padding: 0 1.4rem; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+.note { color: var(--muted); font-size: .88rem; margin-top: 10px; }
+.upgrade { margin-top: 12px; border: 1px solid var(--line2); border-radius: 14px; padding: 12px 14px; background: #17160f; }
+.upgrade b { display: block; margin-bottom: 2px; }
+.upgrade p { color: var(--body); font-size: .93rem; }
+.upgrade a.gold { margin-top: 10px; min-height: 44px; }
+#bar { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); }
+#bar .in { max-width: 760px; margin: 0 auto; }
+form { display: flex; gap: .6rem; align-items: flex-end; background: var(--input); border: 1.5px solid var(--line2); border-radius: 22px; padding: 8px 8px 8px 14px; }
+form:focus-within { border-color: var(--gold); }
+.unused-samples { margin-top: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 0 14px; }
+details.samples summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.sp { border-top: 1px solid var(--line); padding: 12px 0; }
+.sp h2 { font-size: 1rem; }
+.sp .tag { display: inline-block; font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 1px 9px; margin-left: 6px; background: #2a2412; color: var(--gold); border: 1px solid var(--line2); vertical-align: middle; }
+.sp .tag.soon { background: transparent; color: var(--muted); }
+.sp p.q { margin-top: 6px; color: var(--body); font-size: .93rem; background: var(--input); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; overflow-wrap: anywhere; }
+.sp .note2 { color: var(--muted); font-size: .82rem; margin-top: 6px; }
+.sp .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 8px; }
+.sp .row .pill { min-height: 44px; }
+textarea.big { min-height: 9rem; max-height: 45dvh; }
+textarea { flex: 1; background: transparent; border: 0; color: var(--ink); resize: none; max-height: 7.5rem; min-height: 2.6rem; padding: .5rem 0; outline: none; }
+textarea::placeholder { color: var(--muted); }
+#send { background: var(--gold); color: var(--goldInk); border: 0; border-radius: 999px; min-height: 44px; padding: 0 1.2rem; font-weight: 700; cursor: pointer; }
+#send:disabled { opacity: .6; }
+.hint { color: var(--muted); font-size: .78rem; line-height: 1.35; margin-top: 6px; }
+@media (prefers-reduced-motion: no-preference) { .dots::after { content: ''; animation: d 1.2s steps(4) infinite; } @keyframes d { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } } }
+.tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 10px; }
+.tab { background: var(--input); color: var(--ink); border: 1px solid var(--line2); border-radius: 999px; min-height: 40px; padding: 0 1rem; font-weight: 600; cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--gold); color: var(--goldInk); border-color: var(--gold); }
+.result iframe { height: 520px; }
+</style>
+
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="/"><img src="/brand/tello-mark.svg" width="36" height="36" alt="" style="border-radius:9px"><b>tello.live</b></a></div></header>
+<main>
+  <div class="ptrow"><h1>Build a website. <span>Free.</span></h1><button type="button" class="pill" id="newTop">New chat</button></div>
+  <p class="lede">A few words about your business, or paste your whole brief, and your website link if you have one. Tello writes a small website you can preview and download.</p>
+  <div id="log" aria-live="polite"></div>
+</main>
+<div id="bar"><div class="in">
+  <form id="f">
+    <textarea id="msg" rows="1" placeholder="Your business, what you do, and your link" aria-label="Message" maxlength="8000" enterkeyhint="send"></textarea>
+    <button type="submit" id="send">Send</button>
+  </form>
+  <p class="hint">Have a brief from another builder? Paste it above, up to 8,000 characters. Free. Nothing is saved or hosted. Business details only: no residents, patients or PHI.</p>
+</div></div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var log = $('log'), box = $('msg'), send = $('send');
+  var convo = [], site = null, facts = '', lastLink = '', look = 'tello', busy = false;
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function scroll() { window.scrollTo({ top: document.body.scrollHeight }); }
+  function addMsg(who, text, extra) { var m = el('div', 'msg ' + who + (extra ? ' ' + extra : ''), text); log.appendChild(m); scroll(); return m; }
+  function slug(s) { return String(s || 'my-website').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'my-website'; }
+
+  /* Preview: one page at a time with the stylesheet inlined. Links between pages are switched off in the preview; the tabs do that job. */
+  function previewHtml(files, name) {
+    return files[name].replace('<link rel="stylesheet" href="style.css">', '<style>' + files['style.css'] + '</style>').replace(/href="[a-z]+\.html"/g, 'href="#"');
+  }
+
+  /* A small ZIP writer (no compression), so the download is one file and nothing goes to a server. */
+  var CRC = (function () { var t = [], c, n, k; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zip(files) {
+    var enc = new TextEncoder(), d = new Date(), time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    var chunks = [], central = [], offset = 0;
+    Object.keys(files).forEach(function (name) {
+      var nb = enc.encode(name), data = enc.encode(files[name]), crc = crc32(data);
+      var lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true); lh.setUint16(10, time, true); lh.setUint16(12, date, true);
+      lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nb.length, true); lh.setUint16(28, 0, true);
+      var ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, time, true); ch.setUint16(14, date, true);
+      ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nb.length, true); ch.setUint32(42, offset, true);
+      chunks.push(new Uint8Array(lh.buffer), nb, data); central.push(new Uint8Array(ch.buffer), nb);
+      offset += 30 + nb.length + data.length;
+    });
+    var cdSize = central.reduce(function (n, p) { return n + p.length; }, 0), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, Object.keys(files).length, true); end.setUint16(10, Object.keys(files).length, true); end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+    return new Blob(chunks.concat(central, [new Uint8Array(end.buffer)]), { type: 'application/zip' });
+  }
+
+  function addResult(d) {
+    var files = d.files, pages = d.pages, wrap = el('div', 'result');
+    var tabs = el('div', 'tabs'); tabs.setAttribute('role', 'tablist');
+    var fr = el('iframe'); fr.setAttribute('sandbox', ''); fr.setAttribute('title', 'Preview of your website');
+    function show(name, btn) {
+      fr.srcdoc = previewHtml(files, name);
+      Array.prototype.forEach.call(tabs.children, function (b) { b.setAttribute('aria-selected', b === btn ? 'true' : 'false'); });
+    }
+    pages.forEach(function (p, i) {
+      var b = el('button', 'tab', p.label); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', 'false');
+      b.onclick = function () { show(p.file, b); }; tabs.appendChild(b);
+      if (i === 0) show(p.file, b);
+    });
+    wrap.appendChild(tabs); wrap.appendChild(fr);
+    var acts = el('div', 'acts');
+    var dl = el('button', 'gold', 'Download website (ZIP)'); dl.type = 'button';
+    dl.onclick = function () {
+      var a = document.createElement('a'), url = URL.createObjectURL(zip(files));
+      a.href = url; a.download = slug(d.site.business) + '-website.zip'; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+    };
+    acts.appendChild(dl); wrap.appendChild(acts);
+    wrap.appendChild(el('p', 'note', 'The ZIP holds plain HTML files and a short README on putting them online. Replace anything in [brackets] and check every fact before you publish. Tello can be wrong. You own the files and can host them anywhere. They are not saved or hosted here.'));
+    var chips = el('div', 'chips'); chips.style.marginTop = '12px';
+    ['Make it darker', 'Different look', 'Add an FAQ page'].forEach(function (t) { var c = el('button', 'chip', t); c.type = 'button'; c.onclick = function () { say(t); }; chips.appendChild(c); });
+    wrap.appendChild(chips);
+    log.appendChild(wrap); scroll();
+  }
+
+  function say(text) {
+    text = String(text || '').trim();
+    if (!text || busy) return;
+    busy = true; send.disabled = true;
+    addMsg('me', text.length > 400 ? text.slice(0, 300).trim() + '\n\n[Long brief sent, ' + text.length + ' characters]' : text); box.value = ''; grow();
+    convo.push({ role: 'user', content: text });
+    var wait = addMsg('bot', 'Writing your website', 'dots');
+    fetch('/api/public/site-chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: convo.slice(-8), site: site, look: look, lastLink: lastLink, knownFacts: facts }) })
+      .then(function (r) { return r.json().catch(function () { return { error: 'Something went wrong. Please try again.' }; }); })
+      .then(function (d) {
+        wait.remove();
+        if (d.error) { addMsg('bot', d.error, 'err'); convo.pop(); return; }
+        if (d.reply) { addMsg('bot', d.reply); convo.push({ role: 'assistant', content: d.reply }); }
+        if (d.link) lastLink = d.link;
+        if (d.facts) facts = d.facts;
+        if (d.site && d.files) { site = d.site; look = d.site.look || look; addResult(d); }
+      })
+      .catch(function () { wait.remove(); addMsg('bot', 'I could not reach Tello. Check your connection and try again.', 'err'); convo.pop(); })
+      .then(function () { busy = false; send.disabled = false; box.focus(); });
+  }
+
+  function start() {
+    log.textContent = ''; convo = []; site = null; facts = ''; lastLink = ''; look = 'tello';
+    addMsg('bot', 'Tell me your business name, what you do, and your website link if you have one. You can also paste a whole brief. I will write a small website you can download.');
+    var chips = el('div', 'chips'), ex = 'Acme Plumbing in Fresno. We fix leaks and clogged drains. acmeplumbing.example.com';
+    var c = el('button', 'chip', 'Example: ' + ex); c.type = 'button'; c.onclick = function () { box.value = ex; grow(); box.focus(); }; chips.appendChild(c);
+    log.appendChild(chips);
+  }
+  function grow() { box.classList.toggle('big', box.value.length > 300); box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight, box.classList.contains('big') ? Math.round(window.innerHeight * .45) : 120) + 'px'; }
+
+  $('f').addEventListener('submit', function (e) { e.preventDefault(); say(box.value); });
+  box.addEventListener('input', grow);
+  box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); say(box.value); } });
+  $('newTop').addEventListener('click', start);
+  start();
+})();
+</script>
+</body>
+</html>
