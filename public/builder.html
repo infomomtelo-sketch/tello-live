@@ -83,6 +83,14 @@ body.pv-open #pv { transform: none; visibility: visible; transition: transform .
 .pvf { display: flex; align-items: center; gap: .6rem; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
 .pvf .note { color: var(--muted); font-size: .78rem; line-height: 1.3; flex: 1; }
 /* Menu: slides in from the left */
+#pub { position: fixed; z-index: 90; left: 0; right: 0; bottom: 0; max-height: 88dvh; overflow-y: auto; background: var(--card); border-top: 1px solid var(--line2); border-radius: 18px 18px 0 0; padding: 1rem 16px 1.4rem; transform: translateY(104%); visibility: hidden; transition: transform .24s ease, visibility 0s .24s; }
+body.pub-open #pub { transform: none; visibility: visible; transition: transform .24s ease; }
+body.pub-open .scrim { opacity: 1; pointer-events: auto; z-index: 85; }
+@media (min-width: 700px) { #pub { left: 50%; right: auto; width: 560px; margin-left: -280px; bottom: 5vh; border-radius: 18px; border: 1px solid var(--line2); } }
+#pub h3 { margin: 1rem 0 .3rem; font-size: 1rem; }
+#pub ol { margin: .3rem 0 .7rem; padding-left: 1.2rem; color: var(--muted); font-size: .92rem; line-height: 1.5; }
+#pub .go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 999px; background: var(--gold); color: #1a1400; font-weight: 700; text-decoration: none; }
+.msg a.chip { text-decoration: none; display: inline-flex; align-items: center; }
 .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 70; }
 body.menu-open .scrim { opacity: 1; pointer-events: auto; }
 #menu { position: fixed; z-index: 80; top: 0; bottom: 0; left: 0; width: min(86vw, 340px); background: var(--card); border-right: 1px solid var(--line); transform: translateX(-102%); visibility: hidden; transition: transform .22s ease, visibility 0s .22s; overflow-y: auto; padding: .8rem 14px 2rem; }
@@ -128,11 +136,25 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
   <iframe id="frame" title="Preview of your website" sandbox=""></iframe>
   <div class="pvf"><p class="note">Check every fact and replace anything in [brackets] before you publish. You own the files.</p><button type="button" class="gold" id="dl">Download ZIP</button></div>
 </aside>
+<section id="pub" role="dialog" aria-modal="true" aria-label="Publish your website" aria-hidden="true">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem"><strong style="font-size:1.1rem">Publish your website</strong><button type="button" class="btn2" id="pubClose" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="small" id="pubNote" style="margin:.6rem 0"></p>
+  <button type="button" class="btn2" id="pubDl">Download ZIP first</button>
+  <h3>Cloudflare Pages</h3>
+  <ol><li>Download the ZIP above.</li><li>Open Cloudflare and sign in or sign up (free).</li><li>Create an application, choose Pages, then upload your static files. Drop in the ZIP or the unzipped folder.</li></ol>
+  <a class="go" href="https://dash.cloudflare.com/?to=/:account/workers-and-pages" target="_blank" rel="noopener noreferrer">Open Cloudflare</a>
+  <h3>GitHub Pages</h3>
+  <ol><li>Download the ZIP above and unzip it. GitHub does not unzip for you.</li><li>Open GitHub, sign in or sign up (free), and create a new repository. Free GitHub Pages needs a public repository, so everything in it is public.</li><li>Choose "uploading an existing file", drop in all the unzipped files and the images folder, and commit.</li><li>In the repository go to Settings, then Pages, and publish from the main branch.</li></ol>
+  <a class="go" href="https://github.com/new" target="_blank" rel="noopener noreferrer">Open GitHub</a>
+  <p class="small" style="margin-top:1rem">You sign in on GitHub's or Cloudflare's own site. Tello never sees your password or keys and does not publish for you. Screens on those sites change, so names may differ. Tello is not affiliated with either company.</p>
+</section>
 <div class="scrim" id="scrim"></div>
 <nav id="menu" aria-label="Menu" aria-hidden="true">
   <div style="display:flex;justify-content:flex-end"><button type="button" class="btn2" id="menuClose" aria-label="Close menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <button type="button" class="item" id="mNew">New website</button>
   <button type="button" class="item" id="mDl" hidden>Download website (ZIP)</button>
+  <button type="button" class="item" id="mPub">Publish your website</button>
+  <a class="item" id="mClaude" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Continue in Claude</a>
   <h2>My sites on this device</h2>
   <div id="sites"></div>
   <p class="small" id="sitesNote">Saved in this browser for 30 days. Not on our servers.</p>
@@ -207,8 +229,17 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
   function addMsg(who, text, plain) {
     var m = el('div', 'msg ' + (who === 'me' ? 'me' : who === 'err' ? 'err' : who === 'note' ? 'note' : '')); m.textContent = text; log.appendChild(m); toEnd(); return m;
   }
+  /* Continue in Claude: opens claude.ai with the request filled in. Only the text below goes into the link; the site files are not included (attach the ZIP there). */
+  function claudeUrl() {
+    var last = ''; for (var i = msgs.length - 1; i >= 0; i--) if (msgs[i].role === 'user') { last = msgs[i].content; break; }
+    var cap = function (t, n) { t = String(t || '').trim(); return t.length > n ? t.slice(0, n) + '...' : t; };
+    var q = 'I was building a website with Tello (tello.live/builder) and need help with something it cannot do.\n\nWhat I asked for:\n' + (cap(last, 1200) || '(not written yet)') + (facts ? '\n\nBusiness details so far:\n' + cap(facts, 1200) : '') + '\n\n' + (fileCount() ? 'My website files are in a ZIP that I will attach. Please help me finish it.' : 'Please help me build it.');
+    return 'https://claude.ai/new?q=' + encodeURIComponent(q);
+  }
+  function claudeLink(cls) { var a = el('a', cls, 'Continue in Claude'); a.href = claudeUrl(); a.target = '_blank'; a.rel = 'noopener noreferrer'; a.onclick = function () { a.href = claudeUrl(); }; return a; }
   function addBotResult(m) {
     var b = addMsg('bot', m.content);
+    if (m.handoff) { var hr = el('div', 'row'); hr.appendChild(claudeLink('chip')); b.appendChild(hr); }
     if (m.changed && m.changed.length) {
       var row = el('div', 'row');
       m.changed.slice(0, 6).forEach(function (n) { row.appendChild(el('span', 'tag', n)); });
@@ -363,10 +394,10 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
     var names = Object.keys(pics).map(function (n) { return { name: n }; });
     var payload = { messages: msgs.slice(-10).map(function (m) { return { role: m.role, content: m.content }; }), files: files, images: names, facts: facts, lastLink: lastLink };
     function end() { setBusy(false); ctrl = null; }
-    function fail(text) { if (done) return; done = true; wait.remove(); var e = addMsg('err', ''); e.appendChild(el('span', null, text)); var r = el('button', null, 'Retry'); r.type = 'button'; r.onclick = function () { e.remove(); ask(); }; e.appendChild(r); end(); }
+    function fail(text, handoff) { if (done) return; done = true; wait.remove(); var e = addMsg('err', ''); e.appendChild(el('span', null, text)); if (handoff) e.appendChild(claudeLink('chip')); var r = el('button', null, 'Retry'); r.type = 'button'; r.onclick = function () { e.remove(); ask(); }; e.appendChild(r); end(); }
     function finish(d) {
       if (done) return; done = true; wait.remove();
-      var m = { role: 'assistant', content: d.reply || 'Done.', changed: d.changed || [] };
+      var m = { role: 'assistant', content: d.reply || 'Done.', changed: d.changed || [], handoff: !!d.handoff };
       var first = !fileCount();
       if (d.files && Object.keys(d.files).length) files = d.files;
       if (d.link) lastLink = d.link; if (d.facts) facts = d.facts;
@@ -374,7 +405,7 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
       if (fileCount()) { pvBtn.hidden = false; drawTabs(); if (!files[current]) current = files['index.html'] ? 'index.html' : htmlNames()[0]; if (document.body.classList.contains('pv-open')) showPreview(current); else if (first && m.changed.length) setPv(true); /* later edits: the View website button opens it, so the chat is not covered each time */ }
     }
     fetch('/api/public/site-chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: me.signal }).then(function (res) {
-      if (!/event-stream/.test(res.headers.get('Content-Type') || '')) return res.json().catch(function () { return {}; }).then(function (j) { fail(j.error || 'Something went wrong. Please try again.'); });
+      if (!/event-stream/.test(res.headers.get('Content-Type') || '')) return res.json().catch(function () { return {}; }).then(function (j) { fail(j.error || 'Something went wrong. Please try again.', !!j.handoff); });
       var reader = res.body.getReader(), dec = new TextDecoder(), buf = '';
       return (function pump() {
         return reader.read().then(function (r) {
@@ -384,7 +415,7 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
             var chunk = buf.slice(0, i), ev = 'message', data = ''; buf = buf.slice(i + 2);
             chunk.split('\n').forEach(function (l) { if (l.indexOf('event: ') === 0) ev = l.slice(7); else if (l.indexOf('data: ') === 0) data += l.slice(6); });
             var j; try { j = JSON.parse(data); } catch (e) { continue; }
-            if (ev === 'status') wait.textContent = j.text; else if (ev === 'done') finish(j); else if (ev === 'error') fail(j.error || 'Something went wrong. Please try again.');
+            if (ev === 'status') wait.textContent = j.text; else if (ev === 'done') finish(j); else if (ev === 'error') fail(j.error || 'Something went wrong. Please try again.', !!j.handoff);
           }
           return pump();
         });
@@ -406,6 +437,19 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
   box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!busy) { $('f').requestSubmit ? $('f').requestSubmit() : say(box.value); } } });
   function reset() { stop(); msgs = []; files = {}; pics = {}; facts = ''; lastLink = ''; siteId = null; current = 'index.html'; setPv(false); pvBtn.hidden = true; $('frame').srcdoc = ''; $('tabs').textContent = ''; box.value = ''; setBusy(false); drawThumbs(); renderAll(); grow(); }
   $('mNew').addEventListener('click', function () { reset(); setMenu(false); box.focus(); });
+  $('mClaude').addEventListener('click', function () { this.href = claudeUrl(); });
+  function setPub(open) {
+    document.body.classList.toggle('pub-open', open); $('pub').setAttribute('aria-hidden', String(!open));
+    if (open) {
+      var n = 0; Object.keys(files).forEach(function (k) { n += (String(files[k]).match(/\[Add [^\]]*\]/g) || []).length; });
+      $('pubDl').hidden = !fileCount();
+      $('pubNote').textContent = !fileCount() ? 'Build your website in the chat first, then come back here.' : (n ? n + ' placeholder' + (n === 1 ? ' is' : 's are') + ' still in [brackets]. Replace them before you publish.' : 'Check every fact before you publish. Tello can be wrong.');
+      $('pubClose').focus();
+    }
+  }
+  $('mPub').addEventListener('click', function () { setMenu(false); setPub(true); });
+  $('pubClose').addEventListener('click', function () { setPub(false); });
+  $('pubDl').addEventListener('click', function () { download(); });
 
   function setMenu(open) {
     document.body.classList.toggle('menu-open', open); $('menuBtn').setAttribute('aria-expanded', String(open)); $('menu').setAttribute('aria-hidden', String(!open));
@@ -414,8 +458,8 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
   }
   $('menuBtn').addEventListener('click', function () { setMenu(true); });
   $('menuClose').addEventListener('click', function () { setMenu(false); });
-  $('scrim').addEventListener('click', function () { setMenu(false); });
-  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (document.body.classList.contains('menu-open')) setMenu(false); else if (document.body.classList.contains('pv-open') && window.innerWidth < 900) setPv(false); });
+  $('scrim').addEventListener('click', function () { setMenu(false); setPub(false); });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (document.body.classList.contains('pub-open')) setPub(false); else if (document.body.classList.contains('menu-open')) setMenu(false); else if (document.body.classList.contains('pv-open') && window.innerWidth < 900) setPv(false); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-ex]'), function (b) { b.addEventListener('click', function () { setMenu(false); box.value = b.getAttribute('data-ex'); grow(); box.focus(); }); });
 
   // Keep the message box above the phone keyboard.
