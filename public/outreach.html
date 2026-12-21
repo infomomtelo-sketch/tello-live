@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Write cold emails for your business, draft only | Tello</title>
+<meta name="description" content="Tell Tello who you want to reach. Get a first email and two follow-ups with the legal footer built in. You send them yourself.">
+<link rel="canonical" href="https://tello.live/outreach">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tello">
+<meta property="og:title" content="Write cold emails for your business">
+<meta property="og:description" content="A first email and two follow-ups, with the footer the law requires. You send them yourself.">
+<meta property="og:url" content="https://tello.live/outreach">
+<meta property="og:image" content="https://tello.live/brand/tello-og-1200x630.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121110">
+<link rel="icon" href="/brand/tello-mark.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/tello-icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/brand/tello-apple-touch-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root { color-scheme: dark; --bg:#121110; --card:#1b1a17; --input:#1d1c19; --ink:#f6f1e6; --body:#c9c1b0; --muted:#a39c8e; --line:#2c2a26; --line2:#3a352a; --gold:#ffc61a; --goldInk:#1a1400; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; min-height: 100dvh; }
+a { color: var(--gold); }
+button, input, textarea, select { font: inherit; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+header { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 20; }
+header .wrap { max-width: 760px; margin: 0 auto; padding: .6rem 16px; display: flex; align-items: center; gap: .6rem; }
+.brand { display: inline-flex; align-items: center; gap: .55rem; font-family: 'Bricolage Grotesque','Inter',system-ui,sans-serif; font-weight: 800; font-size: 1.25rem; letter-spacing: -.02em; text-decoration: none; color: var(--ink); }
+.brand span { color: var(--gold); }
+main { width: 100%; max-width: 760px; margin: 0 auto; padding: 18px 16px 40px; }
+h1 { font-family: 'Bricolage Grotesque','Inter',system-ui,sans-serif; font-size: clamp(1.9rem, 6vw, 2.6rem); line-height: 1.05; letter-spacing: -.02em; }
+h1 span { color: var(--gold); }
+.lede { color: var(--body); margin-top: .5rem; }
+.rules { margin-top: 1rem; background: var(--card); border: 1px solid var(--line2); border-radius: 16px; padding: 12px 14px; }
+.rules b { display: block; margin-bottom: 4px; }
+.rules ul { padding-left: 1.1rem; color: var(--body); font-size: .93rem; }
+.rules li { margin: 2px 0; }
+form { margin-top: 1rem; display: flex; flex-direction: column; gap: .8rem; }
+label { font-weight: 600; font-size: .93rem; display: block; margin-bottom: 4px; }
+label small { font-weight: 400; color: var(--muted); }
+input, textarea, select { width: 100%; background: var(--input); color: var(--ink); border: 1.5px solid var(--line2); border-radius: 14px; padding: .65rem .8rem; min-height: 48px; }
+input:focus, textarea:focus, select:focus { border-color: var(--gold); outline: none; }
+textarea { resize: vertical; min-height: 5.5rem; }
+input::placeholder, textarea::placeholder { color: var(--muted); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+@media (max-width: 520px) { .two { grid-template-columns: 1fr; } }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.gold { background: var(--gold); color: var(--goldInk); border: 0; border-radius: 999px; min-height: 50px; padding: 0 1.4rem; font-weight: 700; cursor: pointer; }
+.gold:disabled { opacity: .6; }
+.pill { background: var(--card); color: var(--ink); border: 1px solid var(--line2); border-radius: 999px; min-height: 44px; padding: 0 1rem; font-weight: 600; cursor: pointer; }
+.pill:hover { border-color: var(--gold); }
+.err { margin-top: 12px; border: 1px solid #7a3030; color: #ffb4b4; border-radius: 14px; padding: 10px 12px; }
+.mail { margin-top: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; }
+.mail h2 { font-size: .95rem; color: var(--gold); }
+.mail .subj { margin-top: 6px; font-weight: 700; overflow-wrap: anywhere; }
+.mail pre { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(--body); background: var(--input); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.mail .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 10px; }
+.note { color: var(--muted); font-size: .85rem; margin-top: 10px; }
+.send { margin-top: 14px; border: 1px solid var(--line2); border-radius: 14px; padding: 12px 14px; background: #17160f; }
+.send b { display: block; margin-bottom: 4px; }
+.send ul { padding-left: 1.1rem; color: var(--body); font-size: .93rem; }
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="/"><img src="/brand/tello-mark.svg" width="36" height="36" alt="" style="border-radius:9px"><b>tello<span>.live</span></b></a></div></header>
+<main>
+  <h1>Cold emails, <span>drafted.</span></h1>
+  <p class="lede">Tello writes a first email and two follow-ups. You read them, edit them and send them yourself from your own email.</p>
+  <div class="rules"><b>What Tello does and does not do</b>
+    <ul>
+      <li>Drafts only. Tello does not send, store or collect anything.</li>
+      <li>Every email gets your postal address, an ad label and an opt-out line. They are added automatically and cannot be removed here.</li>
+      <li>Business emails only: no residents, patients or health details.</li>
+    </ul>
+  </div>
+  <form id="f" novalidate>
+    <div><label for="business">Business name</label><input id="business" maxlength="80" autocomplete="organization" placeholder="Acme Plumbing"></div>
+    <div><label for="offer">What you offer <small>(plain facts only)</small></label><textarea id="offer" maxlength="600" placeholder="Drain cleaning and water heater repair for homes and small offices in Fresno."></textarea></div>
+    <div><label for="audience">Who you want to reach</label><input id="audience" maxlength="300" placeholder="Property managers in Fresno"></div>
+    <div class="two">
+      <div><label for="sender">Your name <small>(optional)</small></label><input id="sender" maxlength="60" autocomplete="name" placeholder="Sam Rivera"></div>
+      <div><label for="tone">Tone</label><select id="tone"><option value="friendly">Friendly</option><option value="professional">Professional</option></select></div>
+    </div>
+    <div><label for="replyTo">Reply-to email</label><input id="replyTo" type="email" maxlength="120" autocomplete="email" placeholder="you@yourbusiness.com"></div>
+    <div><label for="address">Postal address <small>(required by law in every marketing email)</small></label><input id="address" maxlength="160" autocomplete="street-address" placeholder="123 Main St, Fresno, CA 93721"></div>
+    <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button type="submit" class="gold" id="go">Write my emails</button>
+  </form>
+  <div id="err" class="err" hidden></div>
+  <div id="out"></div>
+  <div class="send" id="before" hidden>
+    <b>Before you send</b>
+    <ul>
+      <li>Send only to people you chose and who may want what you offer. Do not use scraped or bought lists.</li>
+      <li>Send from your own email address and fill in [first name] for each person.</li>
+      <li>Keep a do-not-contact list. If someone says no, stop emailing them. The law gives you 10 business days; Gmail and Yahoo expect 2 days.</li>
+      <li>Start small and watch for complaints. Mailbox providers filter senders when more than 0.3 percent of recipients mark mail as spam.</li>
+      <li>Do not change the subject to sound like a reply or add claims you cannot prove.</li>
+    </ul>
+    <p class="note">This is general information, not legal advice. You are responsible for the emails you send.</p>
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function copy(text, btn) {
+    var done = function () { var t = btn.textContent; btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = t; }, 1400); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+    else { fallback(text); done(); }
+  }
+  function fallback(text) { var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove(); }
+  function show(msg) { var e = $('err'); e.textContent = msg || ''; e.hidden = !msg; if (msg) e.scrollIntoView({ block: 'center' }); }
+  function card(m) {
+    var c = el('div', 'mail');
+    c.appendChild(el('h2', null, m.label));
+    c.appendChild(el('div', 'subj', 'Subject: ' + m.subject));
+    c.appendChild(el('pre', null, m.body));
+    var row = el('div', 'row');
+    var a = el('button', 'pill', 'Copy subject'); a.type = 'button'; a.onclick = function () { copy(m.subject, a); }; row.appendChild(a);
+    var b = el('button', 'pill', 'Copy email'); b.type = 'button'; b.onclick = function () { copy(m.body, b); }; row.appendChild(b);
+    c.appendChild(row);
+    return c;
+  }
+  $('f').addEventListener('submit', function (e) {
+    e.preventDefault(); show('');
+    var go = $('go'), out = $('out');
+    go.disabled = true; go.textContent = 'Writing...'; out.textContent = ''; $('before').hidden = true;
+    var body = { business: $('business').value, offer: $('offer').value, audience: $('audience').value, sender: $('sender').value, tone: $('tone').value, replyTo: $('replyTo').value, address: $('address').value, website: $('website').value };
+    fetch('/api/public/outreach-draft', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        if (!x.ok || !x.d.emails) { show(x.d.error || 'Something went wrong. Please try again.'); return; }
+        x.d.emails.forEach(function (m) { out.appendChild(card(m)); });
+        $('before').hidden = false; out.firstChild.scrollIntoView({ block: 'start' });
+      })
+      .catch(function () { show('Could not reach Tello. Check your connection and try again.'); })
+      .then(function () { go.disabled = false; go.textContent = 'Write my emails'; });
+  });
+})();
+</script>
+</body>
+</html>
