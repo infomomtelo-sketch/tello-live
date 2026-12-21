@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Build a free website for your business | Tello</title>
-<meta name="description" content="Tell the chat a few words or paste your brief and your website link. Get a small multi-page website you can preview and download as plain files you own. Free.">
+<title>Build a free website with a chat | Tello</title>
+<meta name="description" content="Chat with Tello to build a small website for your business. Add your logo and photos, paste your brief or website link, preview it, and download plain files you own. Free.">
 <link rel="canonical" href="https://tello.live/builder">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tello">
-<meta property="og:title" content="Build a free website for your business">
+<meta property="og:title" content="Build a free website with a chat">
 <meta property="og:description" content="A few words and your link. Get a small website you download and own. Free.">
 <meta property="og:url" content="https://tello.live/builder">
 <meta property="og:image" content="https://tello.live/brand/tello-og-1200x630.png">
@@ -20,185 +20,416 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
-:root { color-scheme: dark; --bg:#121110; --card:#1b1a17; --input:#1d1c19; --ink:#f6f1e6; --body:#c9c1b0; --muted:#a39c8e; --line:#2c2a26; --line2:#3a352a; --gold:#ffc61a; --goldInk:#1a1400; }
+:root { color-scheme: dark; --bg:#121110; --card:#1b1a17; --input:#1d1c19; --ink:#f6f1e6; --body:#c9c1b0; --muted:#a39c8e; --line:#2c2a26; --line2:#3a352a; --gold:#ffc61a; --goldInk:#1a1400; --kb:0px; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
-body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; min-height: 100dvh; display: flex; flex-direction: column; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 a { color: var(--gold); }
-button, textarea { font: inherit; }
+button, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-header { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 20; }
-header .wrap { max-width: 760px; margin: 0 auto; padding: .6rem 16px; display: flex; align-items: center; gap: .6rem; }
-.brand { display: inline-flex; align-items: center; gap: .55rem; font-family: 'Bricolage Grotesque','Inter',system-ui,sans-serif; font-weight: 800; font-size: 1.25rem; letter-spacing: -.02em; text-decoration: none; color: var(--ink); }
+svg { flex: none; }
+.top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: .6rem; height: 64px; padding: 0 16px; background: rgba(18,17,16,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.btn2 { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-width: 44px; height: 44px; padding: 0 .8rem; background: var(--card); border: 1px solid var(--line2); border-radius: 12px; font-weight: 600; font-size: .9rem; white-space: nowrap; }
+.btn2:hover { border-color: var(--gold); }
+.brand { display: inline-flex; align-items: center; gap: .55rem; font-family: 'Bricolage Grotesque','Inter',system-ui,sans-serif; font-weight: 800; font-size: 1.2rem; letter-spacing: -.02em; text-decoration: none; color: var(--ink); margin-right: auto; }
 .brand span { color: var(--gold); }
-main { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 18px 16px 24px; }
-.ptrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-h1 { font-family: 'Bricolage Grotesque','Inter',system-ui,sans-serif; font-size: clamp(1.9rem, 6vw, 2.6rem); line-height: 1.05; letter-spacing: -.02em; }
-h1 span { color: var(--gold); }
-.lede { color: var(--body); margin-top: .5rem; }
-.pill { background: var(--card); color: var(--ink); border: 1px solid var(--line2); border-radius: 999px; min-height: 44px; padding: 0 1rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.pill:hover { border-color: var(--gold); }
-#log { margin-top: 1.1rem; display: flex; flex-direction: column; gap: .8rem; }
+#app { flex: 1; display: flex; min-height: 0; }
+#chatcol { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#log { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 18px 16px 12px; display: flex; flex-direction: column; gap: .8rem; }
+.hero h1 { font-family: 'Bricolage Grotesque','Inter',system-ui,sans-serif; font-size: clamp(2rem, 7vw, 2.8rem); line-height: 1.04; letter-spacing: -.02em; margin-top: .6rem; }
+.hero h1 span { color: var(--gold); }
+.hero p { color: var(--body); margin-top: .6rem; }
 .msg { max-width: 92%; padding: .65rem .9rem; border-radius: 16px; background: var(--card); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg.me { align-self: flex-end; background: #2a2412; border-color: var(--line2); }
-.msg.err { border-color: #7a3030; color: #ffb4b4; }
-.chips { display: flex; flex-wrap: wrap; gap: .5rem; }
-.chip { background: var(--card); color: var(--ink); border: 1px solid var(--line2); border-radius: 999px; min-height: 44px; padding: .45rem 1rem; cursor: pointer; text-align: left; }
+.msg.err { border-color: #7a3030; color: #ffb4b4; background: #2a1717; display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; }
+.msg.err button { min-height: 40px; border: 1px solid currentColor; background: transparent; border-radius: 999px; padding: 0 .9rem; font-weight: 600; color: inherit; }
+.msg.note { color: var(--muted); font-size: .9rem; background: transparent; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+.chip { background: var(--card); color: var(--ink); border: 1px solid var(--line2); border-radius: 999px; min-height: 44px; padding: .45rem 1rem; text-align: left; }
 .chip:hover { border-color: var(--gold); }
-.result { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px; }
-.result iframe { width: 100%; height: 440px; border: 0; border-radius: 12px; background: #fff; display: block; }
-.acts { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 12px; }
-.gold { background: var(--gold); color: var(--goldInk); border: 0; border-radius: 999px; min-height: 48px; padding: 0 1.4rem; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
-.note { color: var(--muted); font-size: .88rem; margin-top: 10px; }
-.upgrade { margin-top: 12px; border: 1px solid var(--line2); border-radius: 14px; padding: 12px 14px; background: #17160f; }
-.upgrade b { display: block; margin-bottom: 2px; }
-.upgrade p { color: var(--body); font-size: .93rem; }
-.upgrade a.gold { margin-top: 10px; min-height: 44px; }
-#bar { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); }
+.tag { font-size: .78rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+.gold { background: var(--gold); color: var(--goldInk); border: 0; border-radius: 999px; min-height: 44px; padding: 0 1.2rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.status::after { content: ''; animation: d 1.2s steps(4) infinite; }
+@media (prefers-reduced-motion: reduce) { .status::after { animation: none; content: '...'; } }
+@keyframes d { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+#bar { position: sticky; bottom: var(--kb); z-index: 10; background: var(--bg); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); }
 #bar .in { max-width: 760px; margin: 0 auto; }
-form { display: flex; gap: .6rem; align-items: flex-end; background: var(--input); border: 1.5px solid var(--line2); border-radius: 22px; padding: 8px 8px 8px 14px; }
+#thumbs { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: 8px; }
+.th { position: relative; flex: none; width: 56px; height: 56px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line2); background: var(--card); }
+.th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.th button { position: absolute; top: 1px; right: 1px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(0,0,0,.7); color: #fff; font-size: 14px; line-height: 1; }
+form { display: flex; gap: .5rem; align-items: flex-end; background: var(--input); border: 1.5px solid var(--line2); border-radius: 24px; padding: 8px; }
 form:focus-within { border-color: var(--gold); }
-.unused-samples { margin-top: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 0 14px; }
-details.samples summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
-.sp { border-top: 1px solid var(--line); padding: 12px 0; }
-.sp h2 { font-size: 1rem; }
-.sp .tag { display: inline-block; font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 1px 9px; margin-left: 6px; background: #2a2412; color: var(--gold); border: 1px solid var(--line2); vertical-align: middle; }
-.sp .tag.soon { background: transparent; color: var(--muted); }
-.sp p.q { margin-top: 6px; color: var(--body); font-size: .93rem; background: var(--input); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; overflow-wrap: anywhere; }
-.sp .note2 { color: var(--muted); font-size: .82rem; margin-top: 6px; }
-.sp .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 8px; }
-.sp .row .pill { min-height: 44px; }
-textarea.big { min-height: 9rem; max-height: 45dvh; }
-textarea { flex: 1; background: transparent; border: 0; color: var(--ink); resize: none; max-height: 7.5rem; min-height: 2.6rem; padding: .5rem 0; outline: none; }
+#plus { width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; color: var(--body); }
+#plus:hover { color: var(--gold); }
+textarea { flex: 1; background: transparent; border: 0; resize: none; max-height: 7.5rem; min-height: 44px; padding: .65rem 0; outline: none; font-size: 1.02rem; }
+textarea.big { max-height: 40vh; max-height: 40dvh; }
 textarea::placeholder { color: var(--muted); }
-#send { background: var(--gold); color: var(--goldInk); border: 0; border-radius: 999px; min-height: 44px; padding: 0 1.2rem; font-weight: 700; cursor: pointer; }
-#send:disabled { opacity: .6; }
-.hint { color: var(--muted); font-size: .78rem; line-height: 1.35; margin-top: 6px; }
-@media (prefers-reduced-motion: no-preference) { .dots::after { content: ''; animation: d 1.2s steps(4) infinite; } @keyframes d { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } } }
-.tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 10px; }
-.tab { background: var(--input); color: var(--ink); border: 1px solid var(--line2); border-radius: 999px; min-height: 40px; padding: 0 1rem; font-weight: 600; cursor: pointer; }
+#send { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--gold); color: var(--goldInk); display: inline-flex; align-items: center; justify-content: center; }
+#send:disabled { opacity: .45; cursor: default; }
+#send.stop { background: var(--ink); }
+.hint { color: var(--muted); font-size: .76rem; line-height: 1.35; margin-top: 6px; display: flex; justify-content: space-between; gap: 10px; }
+#count { white-space: nowrap; }
+/* Preview panel: slides in from the right on a phone, sits beside the chat on a wide screen */
+#pv { position: fixed; z-index: 60; top: 0; right: 0; bottom: 0; width: 100%; max-width: 100%; background: var(--bg); border-left: 1px solid var(--line); display: flex; flex-direction: column; transform: translateX(102%); visibility: hidden; transition: transform .24s ease, visibility 0s .24s; }
+body.pv-open #pv { transform: none; visibility: visible; transition: transform .24s ease; }
+.pvh { display: flex; align-items: center; gap: .5rem; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.tabs { display: flex; gap: .4rem; overflow-x: auto; flex: 1; scrollbar-width: none; }
+.tab { flex: none; background: var(--input); border: 1px solid var(--line2); border-radius: 999px; min-height: 40px; padding: 0 1rem; font-weight: 600; }
 .tab[aria-selected="true"] { background: var(--gold); color: var(--goldInk); border-color: var(--gold); }
-.result iframe { height: 520px; }
+#pv iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+.pvf { display: flex; align-items: center; gap: .6rem; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
+.pvf .note { color: var(--muted); font-size: .78rem; line-height: 1.3; flex: 1; }
+/* Menu: slides in from the left */
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 70; }
+body.menu-open .scrim { opacity: 1; pointer-events: auto; }
+#menu { position: fixed; z-index: 80; top: 0; bottom: 0; left: 0; width: min(86vw, 340px); background: var(--card); border-right: 1px solid var(--line); transform: translateX(-102%); visibility: hidden; transition: transform .22s ease, visibility 0s .22s; overflow-y: auto; padding: .8rem 14px 2rem; }
+body.menu-open #menu { transform: none; visibility: visible; transition: transform .22s ease; }
+#menu h2 { font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 1.2rem 0 .3rem; }
+#menu .item { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 48px; padding: 0 .4rem; background: transparent; border: 0; border-radius: 10px; color: var(--ink); text-decoration: none; font-weight: 600; text-align: left; }
+#menu .item:hover { background: #24221e; }
+#menu .site { display: flex; align-items: center; gap: .2rem; }
+#menu .site .item { flex: 1; min-width: 0; font-weight: 500; }
+#menu .site .item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#menu .x { width: 40px; height: 40px; border: 0; background: transparent; color: var(--muted); border-radius: 10px; }
+#menu .small { color: var(--muted); font-size: .8rem; padding: .2rem .4rem; }
+@media (min-width: 900px) {
+  #pv { top: 64px; width: min(48vw, 720px); }
+  body.pv-open #chatcol { margin-right: min(48vw, 720px); }
+  #pvClose { display: none; }
+}
 </style>
-
 </head>
 <body>
-<header><div class="wrap"><a class="brand" href="/"><img src="/brand/tello-mark.svg" width="36" height="36" alt="" style="border-radius:9px"><b>tello.live</b></a></div></header>
-<main>
-  <div class="ptrow"><h1>Build a website. <span>Free.</span></h1><button type="button" class="pill" id="newTop">New chat</button></div>
-  <p class="lede">A few words about your business, or paste your whole brief, and your website link if you have one. Tello writes a small website you can preview and download.</p>
-  <div id="log" aria-live="polite"></div>
-</main>
-<div id="bar"><div class="in">
-  <form id="f">
-    <textarea id="msg" rows="1" placeholder="Your business, what you do, and your link" aria-label="Message" maxlength="8000" enterkeyhint="send"></textarea>
-    <button type="submit" id="send">Send</button>
-  </form>
-  <p class="hint">Have a brief from another builder? Paste it above, up to 8,000 characters. Free. Nothing is saved or hosted. Business details only: no residents, patients or PHI.</p>
-</div></div>
+<header class="top">
+  <button type="button" class="btn2" id="menuBtn" aria-expanded="false" aria-controls="menu" aria-label="Open menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+  <a class="brand" href="/"><img src="/brand/tello-mark.svg" width="34" height="34" alt="" style="border-radius:9px"><span style="color:var(--ink)">tello<span>.live</span></span></a>
+  <button type="button" class="btn2" id="pvBtn" hidden aria-expanded="false" aria-controls="pv"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Preview</span></button>
+</header>
+<div id="app">
+  <div id="chatcol">
+    <main id="log" aria-live="polite" aria-label="Conversation with Tello"></main>
+    <div id="bar"><div class="in">
+      <div id="thumbs" hidden></div>
+      <form id="f">
+        <button type="button" id="plus" aria-label="Add your logo or photos" title="Add your logo or photos"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <textarea id="msg" rows="1" placeholder="Tell Tello about your business" aria-label="Message" maxlength="8000" enterkeyhint="send"></textarea>
+        <button type="submit" id="send" aria-label="Send"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      </form>
+      <input id="pic" type="file" accept="image/*" multiple hidden>
+      <p class="hint"><span>Paste a link, or your whole brief from another builder. Free. Not saved on our servers. Business details only: no residents, patients or PHI. Tello is an AI and can be wrong.</span><span id="count"></span></p>
+    </div></div>
+  </div>
+</div>
+<aside id="pv" aria-label="Website preview" aria-hidden="true">
+  <div class="pvh"><button type="button" class="btn2" id="pvClose" aria-label="Close preview"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="tabs" id="tabs" role="tablist"></div></div>
+  <iframe id="frame" title="Preview of your website" sandbox=""></iframe>
+  <div class="pvf"><p class="note">Check every fact and replace anything in [brackets] before you publish. You own the files.</p><button type="button" class="gold" id="dl">Download ZIP</button></div>
+</aside>
+<div class="scrim" id="scrim"></div>
+<nav id="menu" aria-label="Menu" aria-hidden="true">
+  <div style="display:flex;justify-content:flex-end"><button type="button" class="btn2" id="menuClose" aria-label="Close menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <button type="button" class="item" id="mNew">New website</button>
+  <button type="button" class="item" id="mDl" hidden>Download website (ZIP)</button>
+  <h2>My sites on this device</h2>
+  <div id="sites"></div>
+  <p class="small" id="sitesNote">Saved in this browser for 30 days. Not on our servers.</p>
+  <h2>Try an example</h2>
+  <button type="button" class="item" data-ex="Acme Plumbing in Fresno. We fix leaks and clogged drains. acmeplumbing.example.com">Plumber with a website</button>
+  <button type="button" class="item" data-ex="A small bakery in Clovis. Custom cakes and fresh bread. Open Tuesday to Sunday. Call 559-555-0100.">Bakery with no website yet</button>
+  <h2>More from Tello</h2>
+  <a class="item" href="/landing">Landing page maker</a>
+  <a class="item" href="/">Ask Tello</a>
+  <a class="item" href="/privacy">Privacy</a>
+</nav>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var log = $('log'), box = $('msg'), send = $('send');
-  var convo = [], site = null, facts = '', lastLink = '', look = 'tello', busy = false;
+  var KEY = 'tello_builder_v1', KEEP_MS = 30 * 24 * 3600e3, MAX_PICS = 8;
+  var log = $('log'), box = $('msg'), send = $('send'), thumbs = $('thumbs');
+  var ICON_UP = send.innerHTML, ICON_STOP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>';
+  var msgs = [], files = {}, pics = {}, facts = '', lastLink = '', busy = false, ctrl = null, siteId = null, current = 'index.html';
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function scroll() { window.scrollTo({ top: document.body.scrollHeight }); }
-  function addMsg(who, text, extra) { var m = el('div', 'msg ' + who + (extra ? ' ' + extra : ''), text); log.appendChild(m); scroll(); return m; }
-  function slug(s) { return String(s || 'my-website').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'my-website'; }
+  function slug(s, max) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, max || 40); }
+  function toEnd() { window.scrollTo(0, document.documentElement.scrollHeight); }
+  function fileCount() { return Object.keys(files).length; }
 
-  /* Preview: one page at a time with the stylesheet inlined. Links between pages are switched off in the preview; the tabs do that job. */
-  function previewHtml(files, name) {
-    return files[name].replace('<link rel="stylesheet" href="style.css">', '<style>' + files['style.css'] + '</style>').replace(/href="[a-z]+\.html"/g, 'href="#"');
+  /* ───────── saved sites (this browser only) ───────── */
+  function readAll() { try { var d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && Array.isArray(d.sites)) return d.sites.filter(function (s) { return Date.now() - s.at < KEEP_MS; }); } catch (e) {} return []; }
+  function writeAll(list) {
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, sites: list })); return true; } catch (e) {
+      try { list.forEach(function (s) { delete s.pics; s.picsDropped = true; }); localStorage.setItem(KEY, JSON.stringify({ v: 1, sites: list })); } catch (e2) {}
+      return false;
+    }
+  }
+  function siteTitle() {
+    var t = /<title>([^<]{2,80})<\/title>/i.exec(files['index.html'] || '');
+    if (t) return t[1].replace(/\s*[|\u2013\u2014-].*$/, '').trim() || t[1];
+    var first = msgs.filter(function (m) { return m.role === 'user'; })[0];
+    return first ? first.content.slice(0, 40) : 'My website';
+  }
+  function persist() {
+    if (!msgs.length) return;
+    if (!siteId) siteId = 's' + Date.now().toString(36);
+    var list = readAll().filter(function (s) { return s.id !== siteId; });
+    var picData = {}; Object.keys(pics).forEach(function (n) { picData[n] = { url: pics[n].url, mime: pics[n].mime }; });
+    list.unshift({ id: siteId, at: Date.now(), title: siteTitle(), msgs: msgs.slice(-40), files: files, facts: facts, lastLink: lastLink, pics: picData });
+    writeAll(list.slice(0, 5));
+    drawSites();
+  }
+  function dataToBytes(url) { var b = atob(url.split(',')[1]), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function loadSite(s) {
+    stop(); siteId = s.id; msgs = (s.msgs || []).slice(); files = s.files || {}; facts = s.facts || ''; lastLink = s.lastLink || ''; pics = {};
+    Object.keys(s.pics || {}).forEach(function (n) { try { pics[n] = { url: s.pics[n].url, mime: s.pics[n].mime, bytes: dataToBytes(s.pics[n].url) }; } catch (e) {} });
+    renderAll(); drawThumbs(); setMenu(false);
+    var missing = usedPics().filter(function (n) { return !pics[n]; });
+    if (missing.length) addMsg('note', 'The pictures were not saved on this device. Tap + to add them again.', true);
+    if (fileCount()) { drawTabs(); showPreview(files['index.html'] ? 'index.html' : Object.keys(files)[0]); }
+    pvBtn.hidden = !fileCount();
+  }
+  function drawSites() {
+    var wrap = $('sites'), list = readAll(); wrap.textContent = '';
+    if (!list.length) { wrap.appendChild(el('p', 'small', 'Nothing saved yet.')); return; }
+    list.forEach(function (s) {
+      var row = el('div', 'site'), b = el('button', 'item'); b.type = 'button'; b.appendChild(el('span', null, s.title || 'My website'));
+      b.onclick = function () { loadSite(s); };
+      var x = el('button', 'x', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', 'Delete ' + (s.title || 'site'));
+      x.onclick = function () { var rest = readAll().filter(function (t) { return t.id !== s.id; }); writeAll(rest); if (s.id === siteId) siteId = null; drawSites(); };
+      row.appendChild(b); row.appendChild(x); wrap.appendChild(row);
+    });
   }
 
-  /* A small ZIP writer (no compression), so the download is one file and nothing goes to a server. */
+  /* ───────── chat log ───────── */
+  function addMsg(who, text, plain) {
+    var m = el('div', 'msg ' + (who === 'me' ? 'me' : who === 'err' ? 'err' : who === 'note' ? 'note' : '')); m.textContent = text; log.appendChild(m); toEnd(); return m;
+  }
+  function addBotResult(m) {
+    var b = addMsg('bot', m.content);
+    if (m.changed && m.changed.length) {
+      var row = el('div', 'row');
+      m.changed.slice(0, 6).forEach(function (n) { row.appendChild(el('span', 'tag', n)); });
+      var v = el('button', 'chip', 'View website'); v.type = 'button'; v.onclick = function () { openPv(); }; row.appendChild(v);
+      b.appendChild(row);
+    }
+  }
+  function welcome() {
+    var h = el('div', 'hero'); h.innerHTML = '<h1>Build a website. <span>Free.</span></h1>';
+    h.appendChild(el('p', null, 'Tell Tello about your business, or paste your whole brief and your website link. Tap + to add your logo and photos. You preview the site and download plain files you own.'));
+    var row = el('div', 'row');
+    [['Plumber with a website', 'Acme Plumbing in Fresno. We fix leaks and clogged drains. acmeplumbing.example.com'], ['Bakery with no website yet', 'A small bakery in Clovis. Custom cakes and fresh bread. Open Tuesday to Sunday. Call 559-555-0100.']].forEach(function (x) {
+      var c = el('button', 'chip', x[0]); c.type = 'button'; c.onclick = function () { box.value = x[1]; grow(); box.focus(); }; row.appendChild(c);
+    });
+    h.appendChild(row); log.appendChild(h);
+  }
+  function renderAll() {
+    log.textContent = '';
+    if (!msgs.length) { welcome(); return; }
+    msgs.forEach(function (m) { if (m.role === 'user') addMsg('me', m.display || m.content); else addBotResult(m); });
+    if (msgs[msgs.length - 1].role === 'user' && !busy) unanswered();
+  }
+  function unanswered() {
+    var e = addMsg('err', ''); e.appendChild(el('span', null, 'This message did not get an answer. Please try again.'));
+    var r = el('button', null, 'Retry'); r.type = 'button'; r.onclick = function () { e.remove(); ask(); }; e.appendChild(r);
+  }
+
+  /* ───────── preview + download ───────── */
+  var pvBtn = $('pvBtn');
+  function tabName(n) { return n === 'index.html' ? 'Home' : n.replace(/\.html$/, '').replace(/-/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); }); }
+  function htmlNames() { return Object.keys(files).filter(function (n) { return /\.html$/.test(n); }).sort(function (a, b) { return a === 'index.html' ? -1 : b === 'index.html' ? 1 : a < b ? -1 : 1; }); }
+  function usedPics() { var seen = {}; Object.keys(files).forEach(function (n) { (files[n].match(/images\/[a-z0-9-]+\.(?:jpg|png)/g) || []).forEach(function (p) { seen[p.slice(7)] = 1; }); }); return Object.keys(seen); }
+  function previewDoc(name) {
+    var h = files[name] || '', css = files['style.css'] || '';
+    h = h.replace(/<link[^>]+href="style\.css"[^>]*>/i, function () { return '<style>' + css + '</style>'; });
+    h = h.replace(/href="[a-z0-9-]+\.html(#[^"]*)?"/g, 'href="#"');
+    var swap = function (t) { return t.replace(/images\/([a-z0-9-]+\.(?:jpg|png))/g, function (m, n) { return pics[n] ? pics[n].url : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; }); };
+    return swap(h);
+  }
+  function showPreview(name) {
+    current = name; $('frame').srcdoc = previewDoc(name);
+    Array.prototype.forEach.call($('tabs').children, function (b) { b.setAttribute('aria-selected', b.getAttribute('data-n') === name ? 'true' : 'false'); });
+  }
+  function drawTabs() {
+    var t = $('tabs'); t.textContent = '';
+    htmlNames().forEach(function (n) { var b = el('button', 'tab', tabName(n)); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('data-n', n); b.onclick = function () { showPreview(n); }; t.appendChild(b); });
+  }
+  function setPv(open) {
+    document.body.classList.toggle('pv-open', open); $('pv').setAttribute('aria-hidden', String(!open)); pvBtn.setAttribute('aria-expanded', String(open));
+    if (open) { if (!files[current]) current = files['index.html'] ? 'index.html' : htmlNames()[0]; showPreview(current); }
+  }
+  function openPv() { if (fileCount()) setPv(true); }
+  pvBtn.addEventListener('click', function () { setPv(!document.body.classList.contains('pv-open')); });
+  $('pvClose').addEventListener('click', function () { setPv(false); });
+
   var CRC = (function () { var t = [], c, n, k; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
   function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
-  function zip(files) {
+  /* A small ZIP writer (no compression): the download is built in the browser and nothing goes to a server. */
+  function zip(entries) {
     var enc = new TextEncoder(), d = new Date(), time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
-    var chunks = [], central = [], offset = 0;
-    Object.keys(files).forEach(function (name) {
-      var nb = enc.encode(name), data = enc.encode(files[name]), crc = crc32(data);
+    var chunks = [], central = [], offset = 0, names = Object.keys(entries);
+    names.forEach(function (name) {
+      var nb = enc.encode(name), data = entries[name] instanceof Uint8Array ? entries[name] : enc.encode(entries[name]), crc = crc32(data);
       var lh = new DataView(new ArrayBuffer(30));
-      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true); lh.setUint16(10, time, true); lh.setUint16(12, date, true);
-      lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nb.length, true); lh.setUint16(28, 0, true);
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(10, time, true); lh.setUint16(12, date, true);
+      lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nb.length, true);
       var ch = new DataView(new ArrayBuffer(46));
-      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, time, true); ch.setUint16(14, date, true);
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(12, time, true); ch.setUint16(14, date, true);
       ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nb.length, true); ch.setUint32(42, offset, true);
       chunks.push(new Uint8Array(lh.buffer), nb, data); central.push(new Uint8Array(ch.buffer), nb);
       offset += 30 + nb.length + data.length;
     });
-    var cdSize = central.reduce(function (n, p) { return n + p.length; }, 0), end = new DataView(new ArrayBuffer(22));
-    end.setUint32(0, 0x06054b50, true); end.setUint16(8, Object.keys(files).length, true); end.setUint16(10, Object.keys(files).length, true); end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+    var cd = central.reduce(function (n, p) { return n + p.length; }, 0), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, names.length, true); end.setUint16(10, names.length, true); end.setUint32(12, cd, true); end.setUint32(16, offset, true);
     return new Blob(chunks.concat(central, [new Uint8Array(end.buffer)]), { type: 'application/zip' });
   }
-
-  function addResult(d) {
-    var files = d.files, pages = d.pages, wrap = el('div', 'result');
-    var tabs = el('div', 'tabs'); tabs.setAttribute('role', 'tablist');
-    var fr = el('iframe'); fr.setAttribute('sandbox', ''); fr.setAttribute('title', 'Preview of your website');
-    function show(name, btn) {
-      fr.srcdoc = previewHtml(files, name);
-      Array.prototype.forEach.call(tabs.children, function (b) { b.setAttribute('aria-selected', b === btn ? 'true' : 'false'); });
-    }
-    pages.forEach(function (p, i) {
-      var b = el('button', 'tab', p.label); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', 'false');
-      b.onclick = function () { show(p.file, b); }; tabs.appendChild(b);
-      if (i === 0) show(p.file, b);
-    });
-    wrap.appendChild(tabs); wrap.appendChild(fr);
-    var acts = el('div', 'acts');
-    var dl = el('button', 'gold', 'Download website (ZIP)'); dl.type = 'button';
-    dl.onclick = function () {
-      var a = document.createElement('a'), url = URL.createObjectURL(zip(files));
-      a.href = url; a.download = slug(d.site.business) + '-website.zip'; document.body.appendChild(a); a.click();
-      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
-    };
-    acts.appendChild(dl); wrap.appendChild(acts);
-    wrap.appendChild(el('p', 'note', 'The ZIP holds plain HTML files and a short README on putting them online. Replace anything in [brackets] and check every fact before you publish. Tello can be wrong. You own the files and can host them anywhere. They are not saved or hosted here.'));
-    var chips = el('div', 'chips'); chips.style.marginTop = '12px';
-    ['Make it darker', 'Different look', 'Add an FAQ page'].forEach(function (t) { var c = el('button', 'chip', t); c.type = 'button'; c.onclick = function () { say(t); }; chips.appendChild(c); });
-    wrap.appendChild(chips);
-    log.appendChild(wrap); scroll();
+  function download() {
+    if (!fileCount()) return;
+    var entries = {}, name = siteTitle();
+    Object.keys(files).forEach(function (n) { entries[n] = files[n]; });
+    usedPics().forEach(function (n) { if (pics[n]) entries['images/' + n] = pics[n].bytes; });
+    entries['README.txt'] = name + ' website, made with Tello (tello.live/builder)\n\nThese are plain files. You own them.\n\n1. Open index.html in your browser to look at the site.\n2. Replace anything in [brackets] and check every fact, price and detail. Tello can be wrong.\n3. To put it online, upload all of these files and the images folder, keeping them together in one folder, to any web host that serves static files. Your host will tell you how.\n4. To change the words, edit the .html files in any text editor.\n\nTello does not host or save your site. Keep this folder somewhere safe.\n';
+    var a = document.createElement('a'), url = URL.createObjectURL(zip(entries));
+    a.href = url; a.download = (slug(name) || 'my-website') + '-website.zip'; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
   }
+  $('dl').addEventListener('click', download);
+  $('mDl').addEventListener('click', function () { setMenu(false); download(); });
 
+  /* ───────── pictures: resized in the browser, never uploaded ───────── */
+  function drawThumbs() {
+    var names = Object.keys(pics); thumbs.textContent = ''; thumbs.hidden = !names.length;
+    names.forEach(function (n) {
+      var t = el('div', 'th'), i = el('img'); i.src = pics[n].url; i.alt = n; t.appendChild(i);
+      var x = el('button', null, '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + n); x.onclick = function () { delete pics[n]; drawThumbs(); }; t.appendChild(x); thumbs.appendChild(t);
+    });
+  }
+  function toBytes(url) { return dataToBytes(url); }
+  function processPic(file) {
+    return new Promise(function (res, rej) {
+      var img = new Image(), src = URL.createObjectURL(file);
+      img.onload = function () {
+        URL.revokeObjectURL(src);
+        var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 1600 / Math.max(w, h)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+        var g = c.getContext('2d'), png = /png|webp|gif/.test(file.type), mime = png ? 'image/png' : 'image/jpeg';
+        if (!png) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
+        g.drawImage(img, 0, 0, c.width, c.height); // re-drawing also drops the photo's location and camera details
+        var url = c.toDataURL(mime, 0.85);
+        if (url.length > 900000 && png) { var c2 = document.createElement('canvas'); c2.width = c.width; c2.height = c.height; var g2 = c2.getContext('2d'); g2.fillStyle = '#fff'; g2.fillRect(0, 0, c.width, c.height); g2.drawImage(c, 0, 0); url = c2.toDataURL('image/jpeg', 0.82); mime = 'image/jpeg'; }
+        var tries = 0; while (url.length > 900000 && tries++ < 4) { var s = 0.8; c.width = Math.round(c.width * s); c.height = Math.round(c.height * s); var g3 = c.getContext('2d'); g3.fillStyle = '#fff'; g3.fillRect(0, 0, c.width, c.height); g3.drawImage(img, 0, 0, c.width, c.height); url = c.toDataURL('image/jpeg', 0.8); mime = 'image/jpeg'; }
+        res({ url: url, mime: mime, bytes: toBytes(url) });
+      };
+      img.onerror = function () { URL.revokeObjectURL(src); rej(new Error('That picture could not be read.')); };
+      img.src = src;
+    });
+  }
+  function addPics(list) {
+    var arr = Array.prototype.slice.call(list), added = [], problem = '';
+    var next = function () {
+      var f = arr.shift();
+      if (!f) { drawThumbs(); if (problem) addMsg('note', problem); if (added.length && !busy) { var t = box.value.trim(); say((t ? t + '\n\n' : '') + 'I attached ' + (added.length === 1 ? 'a picture' : 'pictures') + ': ' + added.map(function (n) { return 'images/' + n; }).join(', ') + '. Please use ' + (added.length === 1 ? 'it' : 'them') + ' on the site.'); } return; }
+      if (Object.keys(pics).length >= MAX_PICS) { problem = 'You can add up to ' + MAX_PICS + ' pictures.'; arr.length = 0; return next(); }
+      if (!/^image\//.test(f.type)) { problem = 'Only pictures can be added.'; return next(); }
+      processPic(f).then(function (p) {
+        var base = slug(String(f.name || 'photo').replace(/\.[^.]+$/, ''), 22) || 'photo', ext = p.mime === 'image/png' ? 'png' : 'jpg', name = base + '.' + ext, n = 2;
+        while (pics[name]) name = base + '-' + (n++) + '.' + ext;
+        pics[name] = p; added.push(name);
+      }).catch(function (e) { problem = e.message; }).then(next);
+    };
+    next();
+  }
+  $('plus').addEventListener('click', function () { $('pic').click(); });
+  $('pic').addEventListener('change', function () { if (this.files && this.files.length) addPics(this.files); this.value = ''; });
+
+  /* ───────── talking to Tello ───────── */
+  function setBusy(b) { busy = b; send.innerHTML = b ? ICON_STOP : ICON_UP; send.classList.toggle('stop', b); send.setAttribute('aria-label', b ? 'Stop' : 'Send'); send.type = b ? 'button' : 'submit'; fit(); }
+  function stop() { if (ctrl) { ctrl.abort(); ctrl = null; } }
+  send.addEventListener('click', function () { if (busy) stop(); });
   function say(text) {
     text = String(text || '').trim();
     if (!text || busy) return;
-    busy = true; send.disabled = true;
-    addMsg('me', text.length > 400 ? text.slice(0, 300).trim() + '\n\n[Long brief sent, ' + text.length + ' characters]' : text); box.value = ''; grow();
-    convo.push({ role: 'user', content: text });
-    var wait = addMsg('bot', 'Writing your website', 'dots');
-    fetch('/api/public/site-chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: convo.slice(-8), site: site, look: look, lastLink: lastLink, knownFacts: facts }) })
-      .then(function (r) { return r.json().catch(function () { return { error: 'Something went wrong. Please try again.' }; }); })
-      .then(function (d) {
-        wait.remove();
-        if (d.error) { addMsg('bot', d.error, 'err'); convo.pop(); return; }
-        if (d.reply) { addMsg('bot', d.reply); convo.push({ role: 'assistant', content: d.reply }); }
-        if (d.link) lastLink = d.link;
-        if (d.facts) facts = d.facts;
-        if (d.site && d.files) { site = d.site; look = d.site.look || look; addResult(d); }
-      })
-      .catch(function () { wait.remove(); addMsg('bot', 'I could not reach Tello. Check your connection and try again.', 'err'); convo.pop(); })
-      .then(function () { busy = false; send.disabled = false; box.focus(); });
+    var m = { role: 'user', content: text.slice(0, 8000) };
+    if (text.length > 400) m.display = text.slice(0, 300).trim() + '\n\n[Long brief sent, ' + text.length + ' characters]';
+    if (!msgs.length) log.textContent = '';
+    msgs.push(m); addMsg('me', m.display || m.content); box.value = ''; grow(); persist(); ask();
+  }
+  function ask() {
+    setBusy(true);
+    var wait = addMsg('bot', 'Starting'); wait.classList.add('status'); wait.setAttribute('role', 'status');
+    var me = ctrl = new AbortController(), done = false;
+    var names = Object.keys(pics).map(function (n) { return { name: n }; });
+    var payload = { messages: msgs.slice(-10).map(function (m) { return { role: m.role, content: m.content }; }), files: files, images: names, facts: facts, lastLink: lastLink };
+    function end() { setBusy(false); ctrl = null; }
+    function fail(text) { if (done) return; done = true; wait.remove(); var e = addMsg('err', ''); e.appendChild(el('span', null, text)); var r = el('button', null, 'Retry'); r.type = 'button'; r.onclick = function () { e.remove(); ask(); }; e.appendChild(r); end(); }
+    function finish(d) {
+      if (done) return; done = true; wait.remove();
+      var m = { role: 'assistant', content: d.reply || 'Done.', changed: d.changed || [] };
+      var first = !fileCount();
+      if (d.files && Object.keys(d.files).length) files = d.files;
+      if (d.link) lastLink = d.link; if (d.facts) facts = d.facts;
+      msgs.push(m); addBotResult(m); end(); persist();
+      if (fileCount()) { pvBtn.hidden = false; drawTabs(); if (!files[current]) current = files['index.html'] ? 'index.html' : htmlNames()[0]; if (document.body.classList.contains('pv-open')) showPreview(current); else if (first && m.changed.length) setPv(true); /* later edits: the View website button opens it, so the chat is not covered each time */ }
+    }
+    fetch('/api/public/site-chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: me.signal }).then(function (res) {
+      if (!/event-stream/.test(res.headers.get('Content-Type') || '')) return res.json().catch(function () { return {}; }).then(function (j) { fail(j.error || 'Something went wrong. Please try again.'); });
+      var reader = res.body.getReader(), dec = new TextDecoder(), buf = '';
+      return (function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) { if (!done) fail('The connection was lost. Please try again.'); return; }
+          buf += dec.decode(r.value, { stream: true });
+          var i; while ((i = buf.indexOf('\n\n')) >= 0) {
+            var chunk = buf.slice(0, i), ev = 'message', data = ''; buf = buf.slice(i + 2);
+            chunk.split('\n').forEach(function (l) { if (l.indexOf('event: ') === 0) ev = l.slice(7); else if (l.indexOf('data: ') === 0) data += l.slice(6); });
+            var j; try { j = JSON.parse(data); } catch (e) { continue; }
+            if (ev === 'status') wait.textContent = j.text; else if (ev === 'done') finish(j); else if (ev === 'error') fail(j.error || 'Something went wrong. Please try again.');
+          }
+          return pump();
+        });
+      })();
+    }).catch(function () {
+      if (me.signal.aborted) { if (!done) { done = true; wait.remove(); end(); addMsg('note', 'Stopped.'); } }
+      else fail('I could not reach Tello. Check your connection and try again.');
+    });
   }
 
-  function start() {
-    log.textContent = ''; convo = []; site = null; facts = ''; lastLink = ''; look = 'tello';
-    addMsg('bot', 'Tell me your business name, what you do, and your website link if you have one. You can also paste a whole brief. I will write a small website you can download.');
-    var chips = el('div', 'chips'), ex = 'Acme Plumbing in Fresno. We fix leaks and clogged drains. acmeplumbing.example.com';
-    var c = el('button', 'chip', 'Example: ' + ex); c.type = 'button'; c.onclick = function () { box.value = ex; grow(); box.focus(); }; chips.appendChild(c);
-    log.appendChild(chips);
+  /* ───────── box, menu, new ───────── */
+  function fit() { send.disabled = !busy && !box.value.trim() && !Object.keys(pics).length; }
+  function grow() {
+    box.classList.toggle('big', box.value.length > 300); box.style.height = 'auto'; box.style.height = box.scrollHeight + 'px'; fit();
+    var n = box.value.length; $('count').textContent = n > 6000 ? n + ' / 8000' : '';
   }
-  function grow() { box.classList.toggle('big', box.value.length > 300); box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight, box.classList.contains('big') ? Math.round(window.innerHeight * .45) : 120) + 'px'; }
-
-  $('f').addEventListener('submit', function (e) { e.preventDefault(); say(box.value); });
+  $('f').addEventListener('submit', function (e) { e.preventDefault(); if (busy) return; var t = box.value.trim(); if (!t && Object.keys(pics).length && !fileCount()) t = 'I attached pictures: ' + Object.keys(pics).map(function (n) { return 'images/' + n; }).join(', ') + '. Please use them on the site.'; say(t); });
   box.addEventListener('input', grow);
-  box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); say(box.value); } });
-  $('newTop').addEventListener('click', start);
-  start();
+  box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!busy) { $('f').requestSubmit ? $('f').requestSubmit() : say(box.value); } } });
+  function reset() { stop(); msgs = []; files = {}; pics = {}; facts = ''; lastLink = ''; siteId = null; current = 'index.html'; setPv(false); pvBtn.hidden = true; $('frame').srcdoc = ''; $('tabs').textContent = ''; box.value = ''; setBusy(false); drawThumbs(); renderAll(); grow(); }
+  $('mNew').addEventListener('click', function () { reset(); setMenu(false); box.focus(); });
+
+  function setMenu(open) {
+    document.body.classList.toggle('menu-open', open); $('menuBtn').setAttribute('aria-expanded', String(open)); $('menu').setAttribute('aria-hidden', String(!open));
+    $('mDl').hidden = !fileCount();
+    if (open) { drawSites(); $('menuClose').focus(); } else $('menuBtn').focus();
+  }
+  $('menuBtn').addEventListener('click', function () { setMenu(true); });
+  $('menuClose').addEventListener('click', function () { setMenu(false); });
+  $('scrim').addEventListener('click', function () { setMenu(false); });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (document.body.classList.contains('menu-open')) setMenu(false); else if (document.body.classList.contains('pv-open') && window.innerWidth < 900) setPv(false); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ex]'), function (b) { b.addEventListener('click', function () { setMenu(false); box.value = b.getAttribute('data-ex'); grow(); box.focus(); }); });
+
+  // Keep the message box above the phone keyboard.
+  if (window.visualViewport) {
+    var vv = window.visualViewport, fitKb = function () { document.documentElement.style.setProperty('--kb', Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + 'px'); };
+    vv.addEventListener('resize', fitKb); vv.addEventListener('scroll', fitKb); fitKb();
+  }
+
+  // Open the last site again if there is one from the last hour; otherwise start fresh.
+  (function init() {
+    var list = readAll(), last = list[0];
+    if (last && Date.now() - last.at < 3600e3) loadSite(last); else renderAll();
+    pvBtn.hidden = !fileCount(); fit(); drawSites();
+  })();
 })();
 </script>
 </body>
