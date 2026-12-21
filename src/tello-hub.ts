@@ -18,7 +18,7 @@ export interface HubEnv {
   AI?: Ai; DB: D1Database; ASSETS?: Fetcher;
   ANTHROPIC_API_KEY?: string; ANTHROPIC_BASE_URL?: string; // the base URL is only for pointing local tests at a mock server
   OPENROUTER_API_KEY?: string; OPENROUTER_BASE_URL?: string; // SecondRail secret; base URL only for local mock tests
-  HUB_MODEL?: string; HUB_DAILY_CENTS?: string; BIZ_DAILY_CENTS?: string; APP_DAILY_CENTS?: string; HUB_IN_PER_M?: string; HUB_OUT_PER_M?: string; HUB_SEARCH_PER_K?: string; HUB_SALT?: string;
+  HUB_MODEL?: string; HUB_DAILY_CENTS?: string; BIZ_DAILY_CENTS?: string; APP_DAILY_CENTS?: string; BUILDER_DAILY_CENTS?: string; HUB_IN_PER_M?: string; HUB_OUT_PER_M?: string; HUB_SEARCH_PER_K?: string; HUB_SALT?: string;
 }
 interface Msg { role: "user" | "assistant"; content: string; }
 interface File { name: string; kind: "image" | "pdf"; media: string; data: string; }
@@ -377,14 +377,14 @@ async function runFree(run: Run): Promise<Result> {
  *  "biz-<day>" in hub_spend with its own cap (BIZ_DAILY_CENTS, default 1000 = $10 a day across all businesses), so
  *  tello.live visitors and paying businesses never use up each other's budget. Returns "" when there is no key,
  *  the cap is reached or every model fails; the caller then falls back to Workers AI. */
-export interface ClaudeOpts { scope?: "biz" | "app"; model?: string; timeoutMs?: number }
+export interface ClaudeOpts { scope?: "biz" | "app" | "site"; model?: string; timeoutMs?: number; effort?: "low" | "medium" }
 /** Which spend bucket a call counts under, its daily cap, and the models to try. "biz" is the business assistants, "app" is
  *  everything else inside EC Rental and the tello.live tools (APP_DAILY_CENTS, default 1500 = $15 a day). */
 function pick(env: HubEnv, o?: ClaudeOpts) {
   const scope = o?.scope || "biz";
-  const cap = scope === "app" ? (num(env.APP_DAILY_CENTS) ?? 1500) : (num(env.BIZ_DAILY_CENTS) ?? 1000);
+  const cap = scope === "app" ? (num(env.APP_DAILY_CENTS) ?? 1500) : scope === "site" ? (num(env.BUILDER_DAILY_CENTS) ?? 1000) : (num(env.BIZ_DAILY_CENTS) ?? 1000);
   const first = o?.model || env.HUB_MODEL || DEFAULT_MODEL;
-  return { day: scope + "-" + today(), cap, models: [first, BACKUP_MODEL].filter((m, i, a) => a.indexOf(m) === i), refusal: scope === "app" ? "Sorry, I can't help with that." : "Sorry, I can't help with that here. Please contact the business directly." };
+  return { day: scope + "-" + today(), cap, models: [first, BACKUP_MODEL].filter((m, i, a) => a.indexOf(m) === i), refusal: scope === "app" || scope === "site" ? "Sorry, I can't help with that." : "Sorry, I can't help with that here. Please contact the business directly." };
 }
 export async function claudeReply(env: HubEnv, system: string, msgs: Msg[], maxTokens: number, o?: ClaudeOpts): Promise<string> {
   const rails = railsFor(env);
@@ -399,7 +399,7 @@ export async function claudeReply(env: HubEnv, system: string, msgs: Msg[], maxT
       const msg: any = await client.beta.messages.create({
         model: railModel(model, rail), max_tokens: maxTokens, messages: msgs.map((m) => ({ role: m.role, content: m.content })),
         system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-        ...(rail === "anthropic" && modern(model) ? { output_config: { effort: "low" } } : { temperature: 0.3 }),
+        ...(rail === "anthropic" && modern(model) ? { output_config: { effort: o?.effort || "low" } } : { temperature: 0.3 }),
         ...(rail === "anthropic" && FALLBACK_MODELS.includes(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
       } as any);
       await addSpend(env, day, msg.usage);
@@ -429,7 +429,7 @@ export async function claudeStream(env: HubEnv, system: string, msgs: Msg[], max
       const stream = client.beta.messages.stream({
         model: railModel(model, rail), max_tokens: maxTokens, messages: msgs.map((m) => ({ role: m.role, content: m.content })),
         system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-        ...(rail === "anthropic" && modern(model) ? { output_config: { effort: "low" } } : { temperature: 0.3 }),
+        ...(rail === "anthropic" && modern(model) ? { output_config: { effort: o?.effort || "low" } } : { temperature: 0.3 }),
         ...(rail === "anthropic" && FALLBACK_MODELS.includes(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
       } as any);
       for await (const ev of stream as any) {
