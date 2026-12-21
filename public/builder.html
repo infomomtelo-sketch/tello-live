@@ -29,6 +29,7 @@ a { color: var(--gold); }
 button, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+form textarea:focus-visible { outline: none; } /* the form border already shows focus; no box inside the box */
 svg { flex: none; }
 .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: .6rem; height: 64px; padding: 0 16px; background: rgba(18,17,16,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .btn2 { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-width: 44px; height: 44px; padding: 0 .8rem; background: var(--card); border: 1px solid var(--line2); border-radius: 12px; font-weight: 600; font-size: .9rem; white-space: nowrap; }

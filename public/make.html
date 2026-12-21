@@ -29,6 +29,7 @@ body { font-family: 'Inter', system-ui, sans-serif; color: var(--ink); line-heig
 a { color: var(--gold); }
 button { font: inherit; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+form textarea:focus-visible { outline: none; } /* the form border already shows focus; no box inside the box */
 header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: .6rem; padding: .6rem 16px; border-bottom: 1px solid var(--line); background: rgba(18,17,16,.92); backdrop-filter: blur(8px); flex: none; }
 .hdr-l { display: contents; }
 .logo { display: inline-flex; align-items: center; gap: .55rem; font-family: 'Bricolage Grotesque','Inter',system-ui,sans-serif; font-weight: 800; font-size: 1.25rem; letter-spacing: -.02em; text-decoration: none; color: var(--ink); margin-right: auto; }
