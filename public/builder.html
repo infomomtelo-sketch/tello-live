@@ -183,6 +183,7 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
   <button type="button" class="item" id="mDl" hidden>Download website (ZIP)</button>
   <button type="button" class="item" id="mTello">Add Tello chat to my site</button>
   <button type="button" class="item" id="mPub">Publish your website</button>
+  <button type="button" class="item" id="mShare">Share my website files</button>
   <a class="item" id="mClaude" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Continue in Claude</a>
   <h2>My sites on this device</h2>
   <div id="sites"></div>
@@ -274,6 +275,14 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
       m.changed.slice(0, 6).forEach(function (n) { row.appendChild(el('span', 'tag', n)); });
       var v = el('button', 'chip', 'View website'); v.type = 'button'; v.onclick = function () { openPv(); }; row.appendChild(v);
       b.appendChild(row);
+      /* Publish row on the latest result only: download the ZIP, then drop it on Cloudflare Drop (no account to start). */
+      Array.prototype.slice.call(log.querySelectorAll('.pubrow')).forEach(function (x) { x.remove(); });
+      var pr = el('div', 'row pubrow');
+      var dz = el('button', 'chip', 'Download ZIP'); dz.type = 'button'; dz.onclick = function () { download(); }; pr.appendChild(dz);
+      var sh = el('button', 'chip', 'Share'); sh.type = 'button'; sh.onclick = function () { shareSite(); }; pr.appendChild(sh);
+      var cf = el('a', 'chip', 'Publish free on Cloudflare'); cf.href = 'https://www.cloudflare.com/drop/'; cf.target = '_blank'; cf.rel = 'noopener noreferrer'; pr.appendChild(cf);
+      pr.appendChild(el('span', 'small', 'Drop the ZIP on that page. Claim your link within 60 minutes.'));
+      b.appendChild(pr);
     }
   }
   function welcome() {
@@ -351,18 +360,31 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
     var tag = '<script src="https://tello.live/embed/' + telloId + '.js" async><\/script>';
     return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, tag + '\n</body>') : html + '\n' + tag + '\n';
   }
-  function download() {
-    if (!fileCount()) return;
+  function zipFile() {
+    if (!fileCount()) return null;
     var entries = {}, name = siteTitle();
     Object.keys(files).forEach(function (n) { entries[n] = withTello(n, files[n]); });
     usedPics().forEach(function (n) { if (pics[n]) entries['images/' + n] = pics[n].bytes; });
     entries['README.txt'] = (telloId ? 'Tello chat: every page has one line of code before the end of the page that adds your Tello chat (' + 'https://tello.live/b/' + telloId + '). Your private link to manage it was emailed to you. To remove the chat, delete that line.\n\n' : '') + name + ' website, made with Tello (tello.live/builder)\n\nThese are plain files. You own them.\n\n1. Open index.html in your browser to look at the site.\n2. Replace anything in [brackets] and check every fact, price and detail. Tello can be wrong.\n3. To put it online, upload all of these files and the images folder, keeping them together in one folder, to any web host that serves static files. Your host will tell you how.\n4. To change the words, edit the .html files in any text editor.\n\nTello does not host or save your site. Keep this folder somewhere safe.\n';
-    var a = document.createElement('a'), url = URL.createObjectURL(zip(entries));
-    a.href = url; a.download = (slug(name) || 'my-website') + '-website.zip'; document.body.appendChild(a); a.click();
+    return { blob: zip(entries), filename: (slug(name) || 'my-website') + '-website.zip' };
+  }
+  function download() {
+    var z = zipFile(); if (!z) return;
+    var a = document.createElement('a'), url = URL.createObjectURL(z.blob);
+    a.href = url; a.download = z.filename; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+  }
+  /* Share: the phone's own share sheet with the ZIP attached (text, email, AirDrop, Drive). Where the browser cannot share files, it downloads instead. */
+  function shareSite() {
+    var z = zipFile(); if (!z) return;
+    var f; try { f = new File([z.blob], z.filename, { type: 'application/zip' }); } catch (e) { f = null; }
+    if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
+      navigator.share({ files: [f], title: siteTitle() + ' website', text: 'My website files, made with Tello (tello.live/builder)' }).catch(function (e) { if (e && e.name !== 'AbortError') download(); });
+    } else { download(); addMsg('note', 'Sharing files is not available in this browser, so I downloaded the ZIP. Send it from your Files or Downloads.'); }
   }
   $('dl').addEventListener('click', download);
   $('mDl').addEventListener('click', function () { setMenu(false); download(); });
+  $('mShare').addEventListener('click', function () { setMenu(false); shareSite(); });
 
   /* ───────── pictures: resized in the browser, never uploaded ───────── */
   function drawThumbs() {
@@ -524,7 +546,7 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
 
   function setMenu(open) {
     document.body.classList.toggle('menu-open', open); $('menuBtn').setAttribute('aria-expanded', String(open)); $('menu').setAttribute('aria-hidden', String(!open));
-    $('mDl').hidden = !fileCount(); $('mTello').textContent = telloId ? 'Tello chat is on my site' : 'Add Tello chat to my site';
+    $('mDl').hidden = !fileCount(); $('mShare').hidden = !fileCount(); $('mTello').textContent = telloId ? 'Tello chat is on my site' : 'Add Tello chat to my site';
     if (open) { drawSites(); $('menuClose').focus(); } else $('menuBtn').focus();
   }
   $('menuBtn').addEventListener('click', function () { setMenu(true); });
