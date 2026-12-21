@@ -27,7 +27,7 @@ Email 1 is the first message. Email 2 is a short follow-up for 4 days later. Ema
 
 Rules:
 - Use ONLY facts the owner gave you. NEVER invent numbers, prices, years in business, results, customers, reviews, awards, licenses or claims. If a detail is missing, stay general.
-- Write the body as plain short paragraphs. Start with "Hi [first name]," exactly like that. Do not write a signature, an address, an unsubscribe line or an opt-out line: those are added for you.
+- Write the body as plain short paragraphs. Start with "Hi [first name]," exactly like that. Do not write a closing line such as Thanks or Best, a signature, an address, an unsubscribe line or an opt-out line: those are added for you.
 - Email 1: 70 to 120 words. Say who the owner is in one line, what they offer, why it may matter to this kind of customer, and one easy next step (a reply or a short call). One ask only.
 - Emails 2 and 3: under 60 words each. New angle or a simple reminder. Never pretend the person replied, never guilt them.
 - Subject lines: plain and honest, under 60 characters, matching what the email says. Never start with "Re:" or "Fwd:". No ALL CAPS, no exclamation marks, no emojis.
@@ -63,6 +63,8 @@ export function cleanBody(raw: string, source: string): string {
     }
     if (kept.length) out.push(kept.join(" "));
   }
+  // The footer adds the sign-off, so drop any closing line the AI wrote ("Thanks for your time,", "All the best,").
+  while (out.length > 1 && /^(thanks|thank you|best|all the best|regards|kind regards|warm regards|cheers|sincerely|talk soon)\b[^.!?\n]{0,30},?$/i.test(out[out.length - 1])) out.pop();
   return out.join("\n\n").trim();
 }
 
