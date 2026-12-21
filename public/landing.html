@@ -109,8 +109,9 @@ textarea::placeholder { color: var(--muted); }
   <div id="log" aria-live="polite"></div>
 </main>
 <div id="bar"><div class="in">
+  <div class="chips" id="tryRow" style="margin-bottom:8px"><button type="button" class="chip" id="tryEx">Tap to try: Acme Plumbing in Fresno. We fix leaks and clogged drains.</button></div>
   <form id="f">
-    <textarea id="msg" rows="1" placeholder="e.g. Acme Plumbing in Fresno. We fix leaks and clogged drains. acmeplumbing.com" aria-label="Message" maxlength="8000" enterkeyhint="send"></textarea>
+    <textarea id="msg" rows="1" placeholder="Your business, what you do, and your link" aria-label="Message" maxlength="8000" enterkeyhint="send"></textarea>
     <button type="submit" id="send">Send</button>
   </form>
   <p class="hint">Have a brief from another builder? Paste it above, up to 8,000 characters. Free. Nothing is saved or hosted. Business details only: no residents, patients or PHI.</p>
@@ -181,13 +182,14 @@ textarea::placeholder { color: var(--muted); }
   function start() {
     log.textContent = ''; convo = []; current = null; facts = ''; lastLink = ''; look = 'tello';
     addMsg('bot', 'Tell me your business name, what you do, and your website link if you have one. I will write one landing page you can download.');
-    var chips = el('div', 'chips'), ex = 'Acme Plumbing in Fresno. We fix leaks and clogged drains. acmeplumbing.example.com';
-    var c = el('button', 'chip', 'Example: ' + ex); c.type = 'button'; c.onclick = function () { box.value = ex; grow(); box.focus(); }; chips.appendChild(c);
-    log.appendChild(chips);
+    syncTry();
   }
   function grow() { box.classList.toggle('big', box.value.length > 300); box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight, box.classList.contains('big') ? Math.round(window.innerHeight * .45) : 120) + 'px'; }
 
-  $('f').addEventListener('submit', function (e) { e.preventDefault(); say(box.value); });
+  function syncTry() { var r = $('tryRow'); if (r) r.hidden = !!box.value.trim() || convo.length > 0; }
+  $('tryEx').addEventListener('click', function () { box.value = 'Acme Plumbing in Fresno. We fix leaks and clogged drains. acmeplumbing.example.com'; grow(); syncTry(); box.focus(); });
+  box.addEventListener('input', syncTry);
+  $('f').addEventListener('submit', function (e) { e.preventDefault(); say(box.value); syncTry(); });
   box.addEventListener('input', grow);
   box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); say(box.value); } });
   $('use1').addEventListener('click', function () { box.value = $('sp1').textContent; grow(); $('samples').open = false; box.focus(); box.scrollIntoView({ block: 'center' }); });
