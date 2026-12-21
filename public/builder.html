@@ -83,13 +83,19 @@ body.pv-open #pv { transform: none; visibility: visible; transition: transform .
 .pvf { display: flex; align-items: center; gap: .6rem; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
 .pvf .note { color: var(--muted); font-size: .78rem; line-height: 1.3; flex: 1; }
 /* Menu: slides in from the left */
-#pub { position: fixed; z-index: 90; left: 0; right: 0; bottom: 0; max-height: 88dvh; overflow-y: auto; background: var(--card); border-top: 1px solid var(--line2); border-radius: 18px 18px 0 0; padding: 1rem 16px 1.4rem; transform: translateY(104%); visibility: hidden; transition: transform .24s ease, visibility 0s .24s; }
-body.pub-open #pub { transform: none; visibility: visible; transition: transform .24s ease; }
-body.pub-open .scrim { opacity: 1; pointer-events: auto; z-index: 85; }
-@media (min-width: 700px) { #pub { left: 50%; right: auto; width: 560px; margin-left: -280px; bottom: 5vh; border-radius: 18px; border: 1px solid var(--line2); } }
+#pub, #tl { position: fixed; z-index: 90; left: 0; right: 0; bottom: 0; max-height: 88dvh; overflow-y: auto; background: var(--card); border-top: 1px solid var(--line2); border-radius: 18px 18px 0 0; padding: 1rem 16px 1.4rem; transform: translateY(104%); visibility: hidden; transition: transform .24s ease, visibility 0s .24s; }
+body.pub-open #pub, body.tl-open #tl { transform: none; visibility: visible; transition: transform .24s ease; }
+body.pub-open .scrim, body.tl-open .scrim { opacity: 1; pointer-events: auto; z-index: 85; }
+@media (min-width: 700px) { #pub, #tl { left: 50%; right: auto; width: 560px; margin-left: -280px; bottom: 5vh; border-radius: 18px; border: 1px solid var(--line2); } }
+#tl label { display: block; font-weight: 600; font-size: .92rem; margin-top: .8rem; }
+#tl input { display: block; width: 100%; margin-top: .25rem; min-height: 46px; padding: .5rem .75rem; border-radius: 12px; border: 1px solid var(--line2); background: var(--bg); color: var(--ink); font: inherit; font-weight: 400; }
+#tl .err { color: #ffb4b4; margin-top: .6rem; font-size: .92rem; }
+#tl .hp { position: absolute; left: -9999px; }
+#tl button.go { border: 0; cursor: pointer; font: inherit; font-weight: 700; margin-top: 1rem; }
+#tl button.go:disabled { opacity: .6; }
 #pub h3 { margin: 1rem 0 .3rem; font-size: 1rem; }
 #pub ol { margin: .3rem 0 .7rem; padding-left: 1.2rem; color: var(--muted); font-size: .92rem; line-height: 1.5; }
-#pub .go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 999px; background: var(--gold); color: #1a1400; font-weight: 700; text-decoration: none; }
+#pub .go, #tl .go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 999px; background: var(--gold); color: #1a1400; font-weight: 700; text-decoration: none; }
 .msg a.chip { text-decoration: none; display: inline-flex; align-items: center; }
 .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 70; }
 body.menu-open .scrim { opacity: 1; pointer-events: auto; }
@@ -148,11 +154,31 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
   <a class="go" href="https://github.com/new" target="_blank" rel="noopener noreferrer">Open GitHub</a>
   <p class="small" style="margin-top:1rem">You sign in on GitHub's or Cloudflare's own site. Tello never sees your password or keys and does not publish for you. Screens on those sites change, so names may differ. Tello is not affiliated with either company.</p>
 </section>
+<section id="tl" role="dialog" aria-modal="true" aria-label="Add Tello chat to your site" aria-hidden="true">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem"><strong style="font-size:1.1rem">Add Tello chat to your site</strong><button type="button" class="btn2" id="tlClose" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="tlForm">
+    <p class="small" style="margin:.6rem 0">Tello answers your customers' questions on every page and passes you leads by email. Free to start. It goes into your ZIP as one line of code.</p>
+    <p class="small">Unlike the rest of this builder, this step saves your business notes and email on our servers, and your customers' chat messages are stored for you. See the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/terms" target="_blank" rel="noopener">Terms</a>. No residents, patients or PHI.</p>
+    <label>Business name<input id="tlBiz" type="text" maxlength="80" autocomplete="organization"></label>
+    <label>Your email (we send your private link here)<input id="tlMail" type="email" maxlength="200" autocomplete="email" inputmode="email"></label>
+    <input class="hp" id="tlHp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="err" id="tlErr" role="alert"></p>
+    <button type="button" class="go" id="tlGo">Add Tello</button>
+  </div>
+  <div id="tlDone" hidden>
+    <p style="margin:.8rem 0"><strong>Tello is added.</strong> Every page in your ZIP now carries your chat.</p>
+    <p class="small">Chat page: <a id="tlChat" target="_blank" rel="noopener"></a></p>
+    <p class="small" id="tlMp">Your private link to manage it and see leads. Keep it private, it works like a password: <a id="tlManage" target="_blank" rel="noopener">Open my private page</a>. We also emailed it to you.</p>
+    <button type="button" class="go" id="tlDl">Download ZIP</button>
+    <p style="margin-top:.8rem"><button type="button" class="btn2" id="tlRemove">Take Tello out of my ZIP</button></p>
+  </div>
+</section>
 <div class="scrim" id="scrim"></div>
 <nav id="menu" aria-label="Menu" aria-hidden="true">
   <div style="display:flex;justify-content:flex-end"><button type="button" class="btn2" id="menuClose" aria-label="Close menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <button type="button" class="item" id="mNew">New website</button>
   <button type="button" class="item" id="mDl" hidden>Download website (ZIP)</button>
+  <button type="button" class="item" id="mTello">Add Tello chat to my site</button>
   <button type="button" class="item" id="mPub">Publish your website</button>
   <a class="item" id="mClaude" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Continue in Claude</a>
   <h2>My sites on this device</h2>
@@ -173,7 +199,7 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
   var KEY = 'tello_builder_v1', KEEP_MS = 30 * 24 * 3600e3, MAX_PICS = 8;
   var log = $('log'), box = $('msg'), send = $('send'), thumbs = $('thumbs');
   var ICON_UP = send.innerHTML, ICON_STOP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>';
-  var msgs = [], files = {}, pics = {}, facts = '', lastLink = '', busy = false, ctrl = null, siteId = null, current = 'index.html';
+  var telloId = '', msgs = [], files = {}, pics = {}, facts = '', lastLink = '', busy = false, ctrl = null, siteId = null, current = 'index.html';
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function slug(s, max) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, max || 40); }
@@ -199,13 +225,13 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
     if (!siteId) siteId = 's' + Date.now().toString(36);
     var list = readAll().filter(function (s) { return s.id !== siteId; });
     var picData = {}; Object.keys(pics).forEach(function (n) { picData[n] = { url: pics[n].url, mime: pics[n].mime }; });
-    list.unshift({ id: siteId, at: Date.now(), title: siteTitle(), msgs: msgs.slice(-40), files: files, facts: facts, lastLink: lastLink, pics: picData });
+    list.unshift({ id: siteId, tello: telloId, at: Date.now(), title: siteTitle(), msgs: msgs.slice(-40), files: files, facts: facts, lastLink: lastLink, pics: picData });
     writeAll(list.slice(0, 5));
     drawSites();
   }
   function dataToBytes(url) { var b = atob(url.split(',')[1]), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   function loadSite(s) {
-    stop(); siteId = s.id; msgs = (s.msgs || []).slice(); files = s.files || {}; facts = s.facts || ''; lastLink = s.lastLink || ''; pics = {};
+    stop(); siteId = s.id; telloId = /^[a-f0-9]{10}$/.test(s.tello || '') ? s.tello : ''; msgs = (s.msgs || []).slice(); files = s.files || {}; facts = s.facts || ''; lastLink = s.lastLink || ''; pics = {};
     Object.keys(s.pics || {}).forEach(function (n) { try { pics[n] = { url: s.pics[n].url, mime: s.pics[n].mime, bytes: dataToBytes(s.pics[n].url) }; } catch (e) {} });
     renderAll(); drawThumbs(); setMenu(false);
     var missing = usedPics().filter(function (n) { return !pics[n]; });
@@ -316,12 +342,18 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
     end.setUint32(0, 0x06054b50, true); end.setUint16(8, names.length, true); end.setUint16(10, names.length, true); end.setUint32(12, cd, true); end.setUint32(16, offset, true);
     return new Blob(chunks.concat(central, [new Uint8Array(end.buffer)]), { type: 'application/zip' });
   }
+  /* Tello chat: one line before </body> on every page, added only to the downloaded files (the preview stays plain). */
+  function withTello(name, html) {
+    if (!telloId || !/\.html$/.test(name) || String(html).indexOf('/embed/' + telloId + '.js') >= 0) return html;
+    var tag = '<script src="https://tello.live/embed/' + telloId + '.js" async><\/script>';
+    return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, tag + '\n</body>') : html + '\n' + tag + '\n';
+  }
   function download() {
     if (!fileCount()) return;
     var entries = {}, name = siteTitle();
-    Object.keys(files).forEach(function (n) { entries[n] = files[n]; });
+    Object.keys(files).forEach(function (n) { entries[n] = withTello(n, files[n]); });
     usedPics().forEach(function (n) { if (pics[n]) entries['images/' + n] = pics[n].bytes; });
-    entries['README.txt'] = name + ' website, made with Tello (tello.live/builder)\n\nThese are plain files. You own them.\n\n1. Open index.html in your browser to look at the site.\n2. Replace anything in [brackets] and check every fact, price and detail. Tello can be wrong.\n3. To put it online, upload all of these files and the images folder, keeping them together in one folder, to any web host that serves static files. Your host will tell you how.\n4. To change the words, edit the .html files in any text editor.\n\nTello does not host or save your site. Keep this folder somewhere safe.\n';
+    entries['README.txt'] = (telloId ? 'Tello chat: every page has one line of code before the end of the page that adds your Tello chat (' + 'https://tello.live/b/' + telloId + '). Your private link to manage it was emailed to you. To remove the chat, delete that line.\n\n' : '') + name + ' website, made with Tello (tello.live/builder)\n\nThese are plain files. You own them.\n\n1. Open index.html in your browser to look at the site.\n2. Replace anything in [brackets] and check every fact, price and detail. Tello can be wrong.\n3. To put it online, upload all of these files and the images folder, keeping them together in one folder, to any web host that serves static files. Your host will tell you how.\n4. To change the words, edit the .html files in any text editor.\n\nTello does not host or save your site. Keep this folder somewhere safe.\n';
     var a = document.createElement('a'), url = URL.createObjectURL(zip(entries));
     a.href = url; a.download = (slug(name) || 'my-website') + '-website.zip'; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
@@ -435,7 +467,7 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
   $('f').addEventListener('submit', function (e) { e.preventDefault(); if (busy) return; var t = box.value.trim(); if (!t && Object.keys(pics).length && !fileCount()) t = 'I attached pictures: ' + Object.keys(pics).map(function (n) { return 'images/' + n; }).join(', ') + '. Please use them on the site.'; say(t); });
   box.addEventListener('input', grow);
   box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!busy) { $('f').requestSubmit ? $('f').requestSubmit() : say(box.value); } } });
-  function reset() { stop(); msgs = []; files = {}; pics = {}; facts = ''; lastLink = ''; siteId = null; current = 'index.html'; setPv(false); pvBtn.hidden = true; $('frame').srcdoc = ''; $('tabs').textContent = ''; box.value = ''; setBusy(false); drawThumbs(); renderAll(); grow(); }
+  function reset() { stop(); telloId = ''; msgs = []; files = {}; pics = {}; facts = ''; lastLink = ''; siteId = null; current = 'index.html'; setPv(false); pvBtn.hidden = true; $('frame').srcdoc = ''; $('tabs').textContent = ''; box.value = ''; setBusy(false); drawThumbs(); renderAll(); grow(); }
   $('mNew').addEventListener('click', function () { reset(); setMenu(false); box.focus(); });
   $('mClaude').addEventListener('click', function () { this.href = claudeUrl(); });
   function setPub(open) {
@@ -448,18 +480,54 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
     }
   }
   $('mPub').addEventListener('click', function () { setMenu(false); setPub(true); });
+  function aboutText() {
+    var t = msgs.filter(function (m) { return m.role === 'user'; }).map(function (m) { return m.content; }).join('\n').replace(/\n\n--- [\s\S]*$/, '').trim();
+    return (t.length >= 40 ? t : (t + '\n' + facts).trim()).slice(0, 1200);
+  }
+  function setTl(open) {
+    document.body.classList.toggle('tl-open', open); $('tl').setAttribute('aria-hidden', String(!open));
+    if (!open) return;
+    $('tlErr').textContent = '';
+    var on = !!telloId; $('tlForm').hidden = on; $('tlDone').hidden = !on;
+    if (on) { $('tlChat').textContent = $('tlChat').href = 'https://tello.live/b/' + telloId; $('tlMp').hidden = !$('tlManage').getAttribute('href'); $('tlDl').hidden = !fileCount(); }
+    else { if (!$('tlBiz').value) $('tlBiz').value = fileCount() ? siteTitle() : ''; ($('tlBiz').value ? $('tlMail') : $('tlBiz')).focus(); }
+  }
+  $('mTello').addEventListener('click', function () {
+    setMenu(false);
+    if (!fileCount() && !telloId) { addMsg('note', 'Build your website in the chat first, then tap Add Tello chat to my site.'); return; }
+    setTl(true);
+  });
+  $('tlClose').addEventListener('click', function () { setTl(false); });
+  $('tlDl').addEventListener('click', function () { download(); });
+  $('tlRemove').addEventListener('click', function () { telloId = ''; $('tlManage').removeAttribute('href'); persist(); setTl(false); addMsg('note', 'Tello is out of your ZIP. Your chat page still exists; use the private link we emailed you to manage or delete it.'); });
+  $('tlGo').addEventListener('click', function () {
+    var biz = $('tlBiz').value.trim(), mail = $('tlMail').value.trim(), err = $('tlErr'), go = $('tlGo'), about = aboutText();
+    err.textContent = '';
+    if (!biz) { err.textContent = 'Please enter your business name.'; $('tlBiz').focus(); return; }
+    if (!/^\S+@\S+\.\S+$/.test(mail)) { err.textContent = 'Please enter a valid email. We send your private link there.'; $('tlMail').focus(); return; }
+    if (about.length < 40) { err.textContent = 'Tell Tello a little more about your business in the chat first (what you do, where, how to reach you).'; return; }
+    go.disabled = true; go.textContent = 'Adding...';
+    fetch('/api/public/bots', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ business: biz, email: mail, name: '', site_url: '', about: about, website: $('tlHp').value }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        go.disabled = false; go.textContent = 'Add Tello';
+        if (!x.ok || !/^[a-f0-9]{10}$/.test(x.j.id || '')) { err.textContent = x.j.error || 'Something went wrong. Please try again.'; return; }
+        telloId = x.j.id; $('tlManage').href = /^https:\/\/tello\.live\//.test(x.j.manage_url || '') ? x.j.manage_url : ''; persist(); setTl(true);
+        if (!x.j.email_sent) addMsg('note', 'We could not email your private link. Open it from the Tello sheet now and save it.');
+      }).catch(function () { go.disabled = false; go.textContent = 'Add Tello'; err.textContent = 'I could not reach Tello. Check your connection and try again.'; });
+  });
   $('pubClose').addEventListener('click', function () { setPub(false); });
   $('pubDl').addEventListener('click', function () { download(); });
 
   function setMenu(open) {
     document.body.classList.toggle('menu-open', open); $('menuBtn').setAttribute('aria-expanded', String(open)); $('menu').setAttribute('aria-hidden', String(!open));
-    $('mDl').hidden = !fileCount();
+    $('mDl').hidden = !fileCount(); $('mTello').textContent = telloId ? 'Tello chat is on my site' : 'Add Tello chat to my site';
     if (open) { drawSites(); $('menuClose').focus(); } else $('menuBtn').focus();
   }
   $('menuBtn').addEventListener('click', function () { setMenu(true); });
   $('menuClose').addEventListener('click', function () { setMenu(false); });
-  $('scrim').addEventListener('click', function () { setMenu(false); setPub(false); });
-  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (document.body.classList.contains('pub-open')) setPub(false); else if (document.body.classList.contains('menu-open')) setMenu(false); else if (document.body.classList.contains('pv-open') && window.innerWidth < 900) setPv(false); });
+  $('scrim').addEventListener('click', function () { setMenu(false); setPub(false); setTl(false); });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (document.body.classList.contains('tl-open')) setTl(false); else if (document.body.classList.contains('pub-open')) setPub(false); else if (document.body.classList.contains('menu-open')) setMenu(false); else if (document.body.classList.contains('pv-open') && window.innerWidth < 900) setPv(false); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-ex]'), function (b) { b.addEventListener('click', function () { setMenu(false); box.value = b.getAttribute('data-ex'); grow(); box.focus(); }); });
 
   // Keep the message box above the phone keyboard.
@@ -473,6 +541,11 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
     var list = readAll(), last = list[0];
     if (last && Date.now() - last.at < 3600e3) loadSite(last); else renderAll();
     pvBtn.hidden = !fileCount(); fit(); drawSites();
+    /* Arriving from Tello: ?tello=<chat id> ties the site to an existing Tello chat; #brief=<text> fills the box with a brief the main chat wrote. */
+    var qp = new URLSearchParams(location.search), tid = qp.get('tello') || '';
+    if (/^[a-f0-9]{10}$/.test(tid)) { telloId = tid; addMsg('note', 'Your Tello chat is connected. It will be on every page when you download the ZIP.'); if (msgs.length) persist(); }
+    var hm = /^#brief=(.+)$/.exec(location.hash);
+    if (hm) { try { var bt = decodeURIComponent(hm[1]).slice(0, 8000); if (bt.trim()) { box.value = bt; grow(); fit(); box.focus(); } } catch (e) {} history.replaceState(null, '', location.pathname + location.search); }
   })();
 })();
 </script>

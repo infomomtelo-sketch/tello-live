@@ -243,6 +243,8 @@
       else { var op = el('a', 'btn small', 'Open my website'); op.href = st.url; op.target = '_blank'; op.rel = 'noopener'; wr.appendChild(op); wbtn('Unpublish', '/site-unpublish', true); }
       var dl = el('a', 'btn small ghost', 'Download my website (HTML)'); dl.href = '/api/biz/manage/site-download?t=' + encodeURIComponent(tok); wr.appendChild(dl);
       if (st.exists) wbtn('Delete website', '/site-delete', true);
+      var bid = String(d.chat_url || '').split('/').pop();
+      if (/^[a-f0-9]{10}$/.test(bid)) { var mp = el('a', 'btn small ghost', 'Build a full multi-page website'); mp.href = '/builder?tello=' + bid; wr.appendChild(mp); }
       ow.appendChild(wr); ow.appendChild(wmsg); app.appendChild(ow);
 
       if (d.unanswered && d.unanswered.length) {

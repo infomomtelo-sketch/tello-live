@@ -143,6 +143,12 @@
   function setVoicePref(on) { try { localStorage.setItem(VOICE_KEY, on ? 'on' : 'off'); } catch (e) {} }
 
   /* ───────── safe markdown: DOM nodes only ───────── */
+  /* A website brief the assistant drafted ("Brief: ..."), so the builder button can open the builder with it already in the box. */
+  function briefFrom(text) {
+    var t = String(text || '').replace(/\*\*/g, ''), m = /(?:^|\n)\s*Brief:\s*([^\n]+(?:\n(?!\s*\n)[^\n]+)*)/.exec(t);
+    var b = m ? m[1].replace(/\s+/g, ' ').trim() : '';
+    return b.length >= 40 ? b.slice(0, 2000) : '';
+  }
   function safeHref(url, sources) {
     url = String(url || '').trim();
     if (/^mailto:support@tello\.live$/i.test(url)) return 'mailto:support@tello.live';
@@ -379,7 +385,7 @@
       }
       if (m.links && m.links.length) {
         var acts = h('div', 'tc-acts');
-        m.links.forEach(function (l) { var href = safeHref(l.href); if (!href) return; var a = h('a', 'tc-act', l.label); a.href = href; if (/^https?:\/\/(?!(www\.)?tello\.live)/i.test(href)) { a.target = '_blank'; a.rel = 'noopener'; } acts.appendChild(a); });
+        m.links.forEach(function (l) { var href = safeHref(l.href); if (!href) return; var label = l.label; if (href === '/builder') { var bf = briefFrom(m.content); if (bf) { href = '/builder#brief=' + encodeURIComponent(bf); label = 'Build this in the builder'; } } var a = h('a', 'tc-act', label); a.href = href; if (/^https?:\/\/(?!(www\.)?tello\.live)/i.test(href)) { a.target = '_blank'; a.rel = 'noopener'; } acts.appendChild(a); });
         d.appendChild(acts);
       }
       d.appendChild(tools(m, i));
