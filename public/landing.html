@@ -138,14 +138,28 @@ textarea::placeholder { color: var(--muted); }
     fr.srcdoc = html;
     wrap.appendChild(fr);
     var acts = el('div', 'acts');
+    var fname = slug(page.business) + '-landing-page.html';
     var dl = el('button', 'gold', 'Download HTML'); dl.type = 'button';
-    dl.onclick = function () {
+    dl.onclick = function () { saveFile(); };
+    function saveFile() {
       var a = document.createElement('a'), url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-      a.href = url; a.download = slug(page.business) + '-landing-page.html'; document.body.appendChild(a); a.click();
+      a.href = url; a.download = fname; document.body.appendChild(a); a.click();
       setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
-    };
+    }
     acts.appendChild(dl);
+    /* Share: the phone's share sheet with the page file attached; downloads instead where the browser cannot share files. */
+    var sh = el('button', 'pill', 'Share'); sh.type = 'button';
+    sh.onclick = function () {
+      var f; try { f = new File([html], fname, { type: 'text/html' }); } catch (e) { f = null; }
+      if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
+        navigator.share({ files: [f], title: page.business + ' landing page', text: 'My landing page, made with Tello (tello.live/landing)' }).catch(function (e) { if (e && e.name !== 'AbortError') saveFile(); });
+      } else { saveFile(); addMsg('note', 'Sharing files is not available in this browser, so I downloaded the page. Send it from your Files or Downloads.'); }
+    };
+    acts.appendChild(sh);
+    var cf = el('a', 'pill', 'Publish free on Cloudflare'); cf.href = 'https://www.cloudflare.com/drop/'; cf.target = '_blank'; cf.rel = 'noopener noreferrer'; cf.style.cssText = 'display:inline-flex;align-items:center;text-decoration:none';
+    acts.appendChild(cf);
     wrap.appendChild(acts);
+    wrap.appendChild(el('p', 'note', 'To publish: download the file, then drop it on the Cloudflare page. No account is needed to start; claim your link within 60 minutes. You upload under Cloudflare\'s own terms, and Tello is not affiliated with Cloudflare.'));
     wrap.appendChild(el('p', 'note', 'Replace anything in [brackets] and check every fact before you publish. Tello can be wrong. You own this file and can host it anywhere. It is not saved or hosted here.'));
     var up = el('div', 'upgrade');
     up.appendChild(el('b', null, 'Want a full website?'));
