@@ -61,9 +61,6 @@ async function handleMedia(request: Request, env: { ASSETS: Fetcher }, url: URL)
   return new Response(request.method === "HEAD" ? null : body.slice(start, end + 1), { status: 206, headers: { ...headers, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(end - start + 1) } });
 }
 
-// The Terms and Privacy Policy that currently cover tello.live are published by EC Rental Property Management LLC.
-const LEGAL: Record<string, string> = { "/privacy": "https://ecrentalpm.com/privacy", "/terms": "https://ecrentalpm.com/terms" };
-
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -71,7 +68,6 @@ export default {
 
     if (url.protocol === "http:" && get && /(^|\.)tello\.live$/.test(url.hostname)) { url.protocol = "https:"; return Response.redirect(url.toString(), 301); }
     if (url.hostname === "www.tello.live" && get) { url.hostname = "tello.live"; return Response.redirect(url.toString(), 301); }
-    if (get && LEGAL[url.pathname]) return Response.redirect(LEGAL[url.pathname], 302);
     if (get && (url.pathname === "/ask" || url.pathname === "/hub" || url.pathname === "/hub.html")) { url.pathname = "/"; return Response.redirect(url.toString(), 301); }
     if (url.pathname.startsWith("/media/")) { const m = await handleMedia(request, env, url); if (m) return m; }
     // Shared videos: /v/<key>.mp4 from R2, Range support (see video-share.ts).
