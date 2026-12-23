@@ -72,7 +72,8 @@
       if (b.active === false) { say('This assistant is paused. Please contact the business directly.'); return; }
       if (window.TelloOrb) { var o = document.getElementById('orb'); o.textContent = ''; TelloOrb.mount(o, { size: 34 }); }
       var starters = (b.suggestions || []).filter(function (s) { return s && s.length <= 60; }).slice(0, 3);
-      if (!starters.length) starters = ['What do you offer?', 'What are your hours?', 'How can I reach you?'];
+      if (!starters.length) starters = (b.starters || []).filter(function (s) { return s && s.length <= 60; }).slice(0, 3);
+      if (!starters.length) starters = ['What do you offer?', 'How do I get started?'];
       chat = TelloChat.mount(root, {
         mode: 'bubble', starters: starters, firstPrimary: true,
         greeting: b.greeting || 'Hi! How can I help?',

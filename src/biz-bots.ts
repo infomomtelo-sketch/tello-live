@@ -252,9 +252,20 @@ async function saveUnanswered(env: BotEnv, bot: Bot, msgs: Msg[], reply: string)
   } catch (err) { console.error("[biz-bots unanswered]", err instanceof Error ? err.message : err); }
 }
 
+/** Starter buttons built from what the business's own notes cover, so a tax app is not offered "What are your hours?". */
+export function starterQuestions(b: Pick<Bot, "facts" | "extra">): string[] {
+  const t = `${b.facts || ""}\n${b.extra || ""}`.toLowerCase();
+  const out = ["What do you offer?"];
+  if (/\$\s?\d|\b(price|prices|pricing|cost|costs|fee|fees|free|per month|a month|monthly)\b/.test(t)) out.push("How much does it cost?");
+  if (/\b(hours|open|opens|closed|mon|tue|wed|thu|fri|sat|sun)\b\s*[:\-–]?\s*\d|\b\d{1,2}\s?(am|pm)\b|\bopen (daily|seven|7|every|weekdays)/.test(t)) out.push("What are your hours?");
+  if (/@|\b\d{3}[-.\s)]\s?\d{3}[-.\s]\d{4}\b|\b(call|email|phone|contact|reach)\b/.test(t)) out.push("How can I reach you?");
+  else out.push("How do I get started?");
+  return out.slice(0, 3);
+}
+
 function publicBot(b: Bot, pro: Pro, uploads: boolean) {
   const on = proOn(b, pro);
-  return { id: b.id, business: b.business, site_url: b.site_url, greeting: b.greeting, active: botActive(b), pro: on, ...(on ? { uploads, audience: pro.audience, suggestions: pro.suggestions, example_q: pro.example_q, example_a: pro.example_a, cta: pro.cta } : {}) };
+  return { id: b.id, starters: starterQuestions(b), business: b.business, site_url: b.site_url, greeting: b.greeting, active: botActive(b), pro: on, ...(on ? { uploads, audience: pro.audience, suggestions: pro.suggestions, example_q: pro.example_q, example_a: pro.example_a, cta: pro.cta } : {}) };
 }
 function manageView(b: Bot, leads: unknown[], pro: Pro, uploads: boolean) {
   return {
