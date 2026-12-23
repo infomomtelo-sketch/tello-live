@@ -258,7 +258,7 @@ export function starterQuestions(b: Pick<Bot, "facts" | "extra">): string[] {
   const out = ["What do you offer?"];
   if (/\$\s?\d|\b(price|prices|pricing|cost|costs|fee|fees|free|per month|a month|monthly)\b/.test(t)) out.push("How much does it cost?");
   if (/\b(hours|open|opens|closed|mon|tue|wed|thu|fri|sat|sun)\b\s*[:\-–]?\s*\d|\b\d{1,2}\s?(am|pm)\b|\bopen (daily|seven|7|every|weekdays)/.test(t)) out.push("What are your hours?");
-  if (/@|\b\d{3}[-.\s)]\s?\d{3}[-.\s]\d{4}\b|\b(call|email|phone|contact|reach)\b/.test(t)) out.push("How can I reach you?");
+  if (/@|\b\d{3}[-.\s)]\s?\d{3}[-.\s]\d{4}\b/.test(t)) out.push("How can I reach you?");
   else out.push("How do I get started?");
   return out.slice(0, 3);
 }
