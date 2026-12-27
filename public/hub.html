@@ -19,39 +19,39 @@
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is Tello?", "acceptedAnswer": {"@type": "Answer", "text": "Tello is an AI assistant for small businesses. It answers customers' questions on your website around the clock, takes the details of anyone who wants a quote or a callback, briefs you on your private page, and emails you in the morning when someone is waiting, and makes short videos."}}, {"@type": "Question", "name": "What can the free Tello chat do?", "acceptedAnswer": {"@type": "Answer", "text": "Ask it anything. Tello can search the web and list its sources, read a website you link (a few pages), look at a photo or PDF you attach, and answer out loud. It is free to try with no sign-up, with daily limits."}}, {"@type": "Question", "name": "How much does Tello cost?", "acceptedAnswer": {"@type": "Answer", "text": "The Tello chat for your business website is free, with no card needed, and it includes an opening greeting and a daily briefing on your private page, with a morning email when someone is waiting. Yellow Tello, for Google reviews, is $9 a month, cancel any time. Green Tello, your private assistant that knows your leads and drafts and sends replies after you confirm, is $19 a month after 7 days free, and a card is needed to start. Gold Tello, for owners with more than one business or a team, is $49 a month and coming soon. The video maker is free."}}, {"@type": "Question", "name": "How do I add Tello to my website?", "acceptedAnswer": {"@type": "Answer", "text": "Paste your website link on tello.live (no website yet? describe your business instead). Tello reads it and builds your assistant, and you add it to your site with one line of code or share your own Tello chat link."}}, {"@type": "Question", "name": "Can Tello make mistakes?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Tello is an AI and can be wrong. Two Tellos, two rules. On a business website, Tello answers only from the information that business gives it, tells customers it is an AI, and offers to pass questions to the business. Here on tello.live, Tello is general: ask anything, and she can search the web and list her sources. Check important answers against the source."}}, {"@type": "Question", "name": "Is the Tello video maker free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Chat a few words and paste your web address, and Tello builds a short narrated video for free."}}, {"@type": "Question", "name": "Can health care businesses or care homes use Tello?", "acceptedAnswer": {"@type": "Answer", "text": "Care homes, yes — ask Tello here about California care-home licensing and records, and about Title22. Tello is not for medical care or clinical advice, and the Tello chat for a business website is not for clinical or medical businesses. Share staff and business information only, No PHI: never resident names, medical details, medications, diagnoses, care records, payment card numbers or passwords."}}]}]}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@400;500;600;700;800&display=swap" />
-  <meta name="theme-color" content="#121110" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@300;400;500;600;700;800&display=swap" />
+  <meta name="theme-color" content="#050d24" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     /* tello.live front page: dark ground, living gold orb. Every other tello.live page stays light. */
-    :root { color-scheme: dark; --bg: #121110; --card: #1b1a17; --input: #1d1c19; --ink: #f6f1e6; --body: #c9c1b0; --muted: #a39c8e; --line: #2c2a26; --line2: #3a352a; --gold: #ffc61a; --goldInk: #1a1400; --online: #5fd38a; --hover: #24221e; }
+    :root { color-scheme: dark; --bg: #050d24; --card: #0d1c4d; --input: #0a1740; --ink: #ffffff; --body: #c7cdea; --muted: #93a0c9; --line: #1c2b63; --line2: #243579; --gold: #7ed99a; --goldInk: #07122e; --online: #7ed99a; --hover: #12205a; }
     html { -webkit-text-size-adjust: 100%; background: var(--bg); }
-    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; min-height: 100vh; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: radial-gradient(900px 600px at 85% -5%, #263b9b 0, transparent 60%), linear-gradient(180deg,#0a1740,#050d24 520px); color: var(--ink); line-height: 1.5; min-height: 100vh; }
     a { color: var(--gold); }
     button { font: inherit; color: inherit; cursor: pointer; }
     :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-    .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: .6rem; padding: .6rem 16px; background: rgba(18,17,16,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-    .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-width: 44px; height: 44px; padding: 0 .7rem; background: var(--card); border: 1px solid var(--line2); border-radius: 12px; font-weight: 600; font-size: .9rem; color: var(--ink); white-space: nowrap; }
+    .top { position: sticky; top: 12px; z-index: 20; display: flex; align-items: center; gap: .5rem; margin: 12px; padding: 7px 8px 7px 14px; background: rgba(18,32,78,.88); backdrop-filter: blur(14px); border-radius: 999px; box-shadow: 0 12px 35px rgba(0,0,0,.35); }
+    .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-width: 44px; height: 44px; padding: 0 .7rem; background: transparent; border: 0; border-radius: 999px; font-weight: 600; font-size: .9rem; color: var(--ink); white-space: nowrap; } .try-free { background: var(--gold); color: var(--goldInk); font-weight: 650; padding: 13px 18px; border-radius: 999px; text-decoration: none; white-space: nowrap; } @media (max-width: 640px) { #voiceLbl, #menuBtn span { display: none; } .try-free { padding: 12px 14px; } }
     .icon-btn:hover { border-color: var(--gold); }
-    .brand { display: inline-flex; align-items: center; gap: .55rem; font-family: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif; font-weight: 800; font-size: 1.25rem; letter-spacing: -.02em; text-decoration: none; color: var(--ink); margin-right: auto; }
+    .brand { display: inline-flex; align-items: center; gap: .55rem; font-family: 'Inter', system-ui, sans-serif; font-weight: 750; font-size: 1.35rem; letter-spacing: -.04em; text-decoration: none; color: var(--ink); margin-right: auto; }
     .brand b { font-weight: 800; } .brand span { color: var(--gold); }
     .brand img { border-radius: 9px; }
     #voiceBtn[aria-pressed="false"] { opacity: .7; }
-    main { max-width: 760px; margin: 0 auto; padding: 1.6rem 16px 2.5rem; }
+    main { max-width: 1080px; margin: 0 auto; padding: 1.6rem 24px 2.5rem; }
     /* Hero: collapses once the conversation starts. */
-    .hero { text-align: center; display: flex; flex-direction: column; align-items: center; max-height: 640px; overflow: hidden; padding-bottom: 12px; transition: max-height .4s ease, opacity .3s ease, margin .4s ease; }
+    .hero { text-align: left; display: flex; flex-direction: column; align-items: flex-start; max-height: 1400px; overflow: hidden; padding: 2rem 0 1rem; transition: max-height .4s ease, opacity .3s ease, margin .4s ease; }
     body.chatting .hero { max-height: 0; opacity: 0; margin: 0; pointer-events: none; }
-    .hero .orb { margin: .6rem 0 1.1rem; }
-    h1 { font-family: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif; font-weight: 800; font-size: clamp(2rem, 8vw, 3rem); letter-spacing: -.035em; line-height: 1.02; margin-top: .55rem; }
-    h1 span { display: block; color: var(--gold); }
-    .hear { display: inline-flex; align-items: center; gap: .4rem; margin-top: .8rem; min-height: 40px; background: transparent; color: var(--ink); border: 1px solid var(--line2); border-radius: 999px; padding: .35rem .95rem; font-weight: 600; font-size: .88rem; }
+    .hero .orb { margin: 0 0 .4rem; transform: scale(.62); transform-origin: left center; height: 82px; }
+    h1 { font-family: 'Inter', system-ui, sans-serif; font-weight: 250; font-size: clamp(3.4rem, 11vw, 6.5rem); letter-spacing: -.055em; line-height: .98; margin: 1rem 0; } h1 b { font-weight: 750; } .lede { color: var(--body); font-size: clamp(1.05rem,2.5vw,1.35rem); line-height: 1.45; max-width: 38rem; } .hero-cta { display: inline-flex; align-items: center; gap: 2rem; background: var(--gold); color: var(--goldInk); font-weight: 650; padding: 16px 22px; border-radius: 999px; text-decoration: none; margin-top: 1.2rem; }
+    
+    .hear { display: inline-flex; align-items: center; gap: .4rem; margin-top: .8rem; min-height: 44px; background: transparent; color: var(--ink); border: 1px solid var(--line2); border-radius: 999px; padding: .35rem .95rem; font-weight: 600; font-size: .88rem; }
     .hear:hover { border-color: var(--gold); }
     .hear.pulse { animation: pulse 1.6s ease-in-out infinite; }
     #chat .tc-chip { transition: box-shadow .25s, transform .25s; }
-    #chat .tc-chip.tour-lit { box-shadow: 0 0 0 2px var(--gold), 0 0 20px rgba(255,210,63,.45); transform: translateY(-2px); }
-    @keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(255,198,26,.25); } }
+    #chat .tc-chip.tour-lit { box-shadow: 0 0 0 2px var(--gold), 0 0 20px rgba(126,217,154,.45); transform: translateY(-2px); }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(126,217,154,.25); } }
     /* Compact header while chatting. */
-    .cbar { display: none; position: sticky; top: 64px; z-index: 15; align-items: center; gap: .65rem; margin: -1.6rem -16px 1rem; padding: .55rem 16px; background: rgba(18,17,16,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+    .cbar { display: none; position: sticky; top: 64px; z-index: 15; align-items: center; gap: .65rem; margin: -1.6rem -16px 1rem; padding: .55rem 16px; background: rgba(5,13,36,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
     body.chatting .cbar { display: flex; }
     .cbar .who { display: flex; flex-direction: column; line-height: 1.2; margin-right: auto; min-width: 0; }
     .cbar b { font-size: 1rem; }
@@ -60,7 +60,7 @@
     @keyframes shimmer { to { background-position: -200% 0; } }
     .cbar button { min-height: 44px; background: var(--card); border: 1px solid var(--line2); border-radius: 999px; padding: 0 .95rem; font-size: .85rem; font-weight: 600; }
     /* The chat (public/js/tello-chat.js), in the dark tokens. */
-    #chat { margin-top: 1.4rem; --tc-ink: #f6f1e6; --tc-body: #c9c1b0; --tc-muted: #a39c8e; --tc-line: #3a352a; --tc-card: #1b1a17; --tc-input: #1d1c19; --tc-link: #ffc61a; --tc-hover: #24221e; --tc-ok: #5fd38a; --tc-err-bg: #3a1d1d; --tc-err: #ffc4c4; --tc-ring: rgba(255,198,26,.3); }
+    #chat { margin-top: 2.2rem; --tc-ink: #ffffff; --tc-body: #c7cdea; --tc-muted: #93a0c9; --tc-line: #243579; --tc-card: #0d1c4d; --tc-input: #0a1740; --tc-link: #7ed99a; --tc-hover: #12205a; --tc-ok: #7ed99a; --tc-err-bg: #3a1d1d; --tc-err: #ffc4c4; --tc-ring: rgba(126,217,154,.3); }
     body.chatting #chat { margin-top: 0; }
     #chat .tc-box { padding: .7rem .6rem .6rem .7rem; border-radius: 24px; }
     #chat .tc-box textarea { font-size: 1.05rem; }
@@ -69,7 +69,7 @@
        Ask box reserved 58px above it, so neither clips the other. Both rise
        with --kb when the phone keyboard opens. */
     body.chatting #chat .tc-box { position: sticky; bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--kb, 0px) + 58px); z-index: 5; box-shadow: 0 10px 0 10px var(--bg); }
-    body.chatting #chat .tc-box:focus-within { box-shadow: 0 0 0 4px rgba(255,198,26,.3), 0 10px 0 10px var(--bg); }
+    body.chatting #chat .tc-box:focus-within { box-shadow: 0 0 0 4px rgba(126,217,154,.3), 0 10px 0 10px var(--bg); }
     body.chatting #chat .tc-chattools { position: sticky; bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--kb, 0px)); z-index: 6; padding: .45rem 0 .1rem; background: var(--bg); box-shadow: 0 14px 0 14px var(--bg); }
     body.chatting main { padding-bottom: calc(2.5rem + max(12px, env(safe-area-inset-bottom))); }
     /* Short chat: make the chat area at least a screen tall so the Ask box and Share row sit at the bottom, not under the last message.
@@ -104,13 +104,40 @@
     #menu a.sub:hover { color: var(--ink); }
     .faq details { border-bottom: 1px solid var(--line); padding: .55rem .5rem; } .faq summary { cursor: pointer; font-weight: 600; font-size: .92rem; } .faq p { margin-top: .4rem; color: var(--muted); font-size: .88rem; }
     .legal { margin-top: 1.4rem; font-size: .82rem; color: var(--muted); padding: 0 .5rem; }
+
+    /* Verifast-style sections (preview approved by Eli, 2026-12-27). Example cards are labelled; no invented proof. */
+    .lead-cards { display: grid; grid-template-columns: 1.15fr .85fr; gap: 14px; width: 100%; margin-top: 2.2rem; }
+    .lead-card { border-radius: 26px; padding: 20px; min-height: 210px; color: #0a1740; }
+    .lead-card small { display: inline-block; background: #0a1740; color: #fff; padding: 6px 10px; border-radius: 999px; font-weight: 650; }
+    .lead-card h3 { font-size: clamp(1.6rem,5vw,2.4rem); letter-spacing: -.04em; line-height: 1; margin: 16px 0 6px; }
+    .lead-card p { color: #34406b; font-size: .95rem; }
+    .lead-card .glass { background: rgba(255,255,255,.35); border-radius: 16px; padding: 12px; margin-top: 18px; font-weight: 650; }
+    .mint { background: #7ed99a; } .peach { background: #f0d7c8; }
+    .showcase { padding: 4rem 0 1rem; }
+    .showcase h2 { font-weight: 250; font-size: clamp(2.6rem,8vw,4.8rem); letter-spacing: -.05em; line-height: 1.02; margin-bottom: 1.4rem; }
+    .showcase h2 b { font-weight: 750; }
+    .showcase > p { color: var(--body); font-size: 1.1rem; max-width: 42rem; }
+    .stats { display: grid; gap: 14px; margin-top: 1.6rem; }
+    .stat { background: #b9c4e8; color: #0a1740; border-radius: 28px; padding: 24px; max-width: 78%; }
+    .stat strong { font-size: clamp(2.6rem,8vw,4rem); font-weight: 300; letter-spacing: -.05em; display: block; line-height: 1; }
+    .steps, .plans { display: grid; gap: 12px; margin-top: 1.6rem; }
+    @media (min-width: 820px) { .steps { grid-template-columns: repeat(3,1fr); } .plans { grid-template-columns: repeat(4,1fr); } .stats { grid-template-columns: repeat(3,1fr); } .stat { max-width: none; } }
+    .step { background: var(--card); border: 1px solid var(--line2); border-radius: 22px; padding: 20px; }
+    .step b { color: var(--gold); } .step p { color: var(--body); margin-top: .4rem; }
+    .plan { background: #fff; color: #0a1740; border-radius: 24px; padding: 22px; }
+    .plan.featured { background: #7ed99a; }
+    .plan strong { font-size: 2.6rem; font-weight: 350; letter-spacing: -.04em; }
+    .plan p { color: #4a5578; font-size: .95rem; }
+    .faqv h2 { font-size: clamp(2rem,6vw,3.2rem); letter-spacing: -.05em; text-transform: none; color: var(--ink); font-weight: 300; text-align: left; margin: 3rem 0 1rem; }
+    .faqv { max-width: none; }
+    #chat { max-width: 840px; margin-left: auto; margin-right: auto; }
   </style>
 </head>
 <body>
   <header class="top">
     <button type="button" class="icon-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
     <a class="brand" href="/"><img src="/brand/tello-mark.svg" width="34" height="34" alt="" /><b>tello<span>.live</span></b></a>
-    <button type="button" class="icon-btn" id="voiceBtn" aria-pressed="true" aria-label="Tello's voice is on. Tap to turn it off" title="Tello's voice"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span id="voiceLbl">Voice on</span></button>
+    <button type="button" class="icon-btn" id="voiceBtn" aria-pressed="true" aria-label="Tello's voice is on. Tap to turn it off" title="Tello's voice"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span id="voiceLbl">Voice on</span></button><a class="try-free" href="/business">Try Tello free</a>
   </header>
   <div class="scrim" id="scrim"></div>
   <nav id="menu" aria-label="Tello menu" aria-hidden="true">
@@ -146,10 +173,44 @@
     </div>
     <section class="hero" id="hero">
       <span class="orb" id="orbHero"></span>
-      <h1>Hi, I'm Tello.<span>Ask me anything.</span></h1>
+      <h1>Answer every<br><b>customer.</b><br>Even after<br>hours.</h1>
+      <p class="lede">Hi, I'm Tello. I answer questions on your website around the clock, take quote and callback details, and brief you when someone is waiting. Ask me anything below.</p>
+      <a class="hero-cta" href="#chat">See how <span aria-hidden="true">→</span></a>
       <button type="button" class="hear" id="hear"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span id="hearLbl">Hear Tello</span></button>
+
+      <div class="lead-cards" aria-label="Examples of what Tello handles">
+        <div class="lead-card mint"><small>● New lead</small><h3>Quote<br>requested</h3><p>Example</p><div class="glass">Callback details saved for you ✓</div></div>
+        <div class="lead-card peach"><small>☾ After hours</small><h3>Question<br>answered</h3><p>Example</p><div class="glass">From your website info ✓</div></div>
+      </div>
     </section>
     <section id="chat" aria-label="Chat with Tello"></section>
+
+    <section class="more showcase" aria-labelledby="leadsH">
+      <h2 id="leadsH">Never miss<br>a <b>lead again.</b></h2>
+      <div class="stats">
+        <div class="stat"><strong>24/7</strong><span>answers on your website, around the clock</span></div>
+        <div class="stat"><strong>Free</strong><span>to start the website chat — no card needed</span></div>
+        <div class="stat"><strong>1 line</strong><span>of code to add Tello, or share your Tello chat link</span></div>
+      </div>
+    </section>
+    <section class="more showcase" aria-labelledby="howH">
+      <h2 id="howH">Live in<br><b>three steps.</b></h2>
+      <div class="steps">
+        <div class="step"><b>01</b><h3>Paste your website</h3><p>No website yet? Describe your business instead.</p></div>
+        <div class="step"><b>02</b><h3>Tello builds your assistant</h3><p>She reads your site and learns what your customers ask.</p></div>
+        <div class="step"><b>03</b><h3>Add one line</h3><p>Paste it on your site, or share your own Tello chat link. Includes an opening greeting, a daily briefing on your private page, and a morning email when someone is waiting.</p></div>
+      </div>
+    </section>
+    <section class="more showcase" aria-labelledby="pricingH">
+      <h2 id="pricingH">Start free.<br><b>Upgrade when ready.</b></h2>
+      <div class="plans">
+        <div class="plan featured"><h3>Free Tello</h3><strong>$0</strong><p>Website chat, greeting, daily briefing and morning email. No card needed.</p></div>
+        <div class="plan"><h3>Yellow Tello</h3><strong>$9<span style="font-size:1rem">/mo</span></strong><p>For Google reviews. Cancel any time.</p></div>
+        <div class="plan"><h3>Green Tello</h3><strong>$19<span style="font-size:1rem">/mo</span></strong><p>Your private assistant that knows your leads and drafts and sends replies after you confirm. 7 days free; card needed to start.</p></div>
+        <div class="plan"><h3>Gold Tello</h3><strong>$49<span style="font-size:1rem">/mo</span></strong><p>For owners with more than one business or a team. Coming soon.</p></div>
+      </div>
+      <p style="margin-top:1.2rem"><a class="hero-cta" href="/business">Add Tello to my website <span aria-hidden="true">→</span></a></p>
+    </section>
     <nav class="more links" aria-label="Put Tello to work"><a href="/business">Business</a><a href="/make">Video</a><a href="/landing">Landing page</a><a href="/videos">Watch</a></nav>
     <section class="more faqv" aria-labelledby="faqH">
       <h2 id="faqH">Questions about Tello</h2>
