@@ -10,7 +10,8 @@ import { handleReviews } from "./biz-reviews";
 import { recordEvent } from "./biz-stats";
 import { applyYellowSub, getYellow, handleYellow, hasReviews, yellowOn, YELLOW_PRICE } from "./biz-yellow";
 import { handleTelloHub, claudeReply, claudeStream, MetaFilter, parseMeta, type HubEnv } from "./tello-hub";
-import { ensureBuilderTables, renderSite, siteState } from "./biz-site";
+import { ensureBuilderTables, renderSite, siteState, saveBuilderSite } from "./biz-site";
+import { FILE_RE, IMAGE_RE, MAX_FILES, MAX_FILE_BYTES, finishPage, sanitizeCss, sanitizeHtml } from "./site-sanitize";
 import { logEmail, recentEmailFailures } from "./email-log";
 import { PHI_REFUSAL, looksLikePhi, scrubPhiText } from "./no-phi";
 
@@ -609,6 +610,32 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
       const l = await learnSite(env, bot.business, r.page);
       await env.DB.prepare("UPDATE biz_bots SET site_url = ?, facts = ?, updated_at = ? WHERE id = ?").bind(r.page.url, l.facts, new Date().toISOString(), bot.id).run();
       return json({ success: true, facts: l.facts });
+    }
+    // Builder Phase 1: publish the multi-page site built in /builder at /s/<id>. Files are
+    // re-sanitized here (nothing from the browser is trusted) and size-capped; pictures ride
+    // along as data URLs, capped in total. Auth is the manage token, checked above.
+    if (sub === "/site-files-publish" && request.method === "POST") {
+      if (!(await allow())) return json({ error: "Please wait a minute and try again." }, 429);
+      const rawFiles = (body.files && typeof body.files === "object") ? body.files as Record<string, unknown> : {};
+      const rawPics = (body.pics && typeof body.pics === "object") ? body.pics as Record<string, unknown> : {};
+      const names = Object.keys(rawFiles).filter((n) => FILE_RE.test(n));
+      if (!names.includes("index.html")) return json({ error: "Build your website first, then publish." }, 400);
+      if (names.length > MAX_FILES) return json({ error: "That site has too many pages to publish here. Download the ZIP instead." }, 400);
+      const pics: Record<string, string> = {}; let picBytes = 0;
+      for (const n of Object.keys(rawPics)) {
+        const v = String(rawPics[n] || "");
+        if (!IMAGE_RE.test(n) || !/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(v)) continue;
+        picBytes += v.length; if (picBytes > 1500000) return json({ error: "Your pictures are too large to publish here. Download the ZIP instead." }, 400);
+        pics[n] = v;
+      }
+      const ctx = { facts: bot.facts + "\n" + bot.extra + "\n" + bot.business, files: new Set(names), images: new Set(Object.keys(pics)) };
+      const files: Record<string, string> = {};
+      for (const n of names) {
+        const raw = String(rawFiles[n] || "").slice(0, MAX_FILE_BYTES * 2);
+        files[n] = n.endsWith(".css") ? sanitizeCss(raw, ctx) : finishPage(sanitizeHtml(raw, ctx), ctx);
+      }
+      await saveBuilderSite(env.DB, bot.id, { files, pics });
+      return json({ success: true, url: `${ORIGIN}/s/${bot.id}`, site: await siteState(env.DB, bot.id) });
     }
     // Tello builder v1: publish/unpublish/delete the one-page site, download it as plain HTML to own.
     if ((sub === "/site-publish" || sub === "/site-unpublish" || sub === "/site-delete") && request.method === "POST") {

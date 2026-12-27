@@ -103,6 +103,7 @@ export function ensureBuilderTables(db: D1Database): Promise<void> {
   if (!tablesReady) {
     tablesReady = (async () => {
       await db.prepare("CREATE TABLE IF NOT EXISTS biz_sites (bot_id TEXT PRIMARY KEY, published INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
+      try { await db.prepare("ALTER TABLE biz_sites ADD COLUMN files_json TEXT").run(); } catch { /* column already there */ }
       await db.prepare("CREATE TABLE IF NOT EXISTS biz_unanswered (id INTEGER PRIMARY KEY AUTOINCREMENT, bot_id TEXT NOT NULL, question TEXT NOT NULL, created_at TEXT NOT NULL)").run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_biz_unanswered_bot ON biz_unanswered(bot_id, id)").run();
     })().catch((err) => { tablesReady = null; throw err; });
@@ -120,4 +121,30 @@ export async function siteState(db: D1Database, botId: string): Promise<SiteStat
     console.error("[biz-site state]", err instanceof Error ? err.message : err);
     return { exists: false, published: false, url: `${ORIGIN}/s/${botId}` };
   }
+}
+
+/** Builder publish (Phase 1, 2026-12-27): the multi-page site the owner built in /builder,
+ *  stored as sanitized files and served at /s/<bot-id>[/<page>] with the chat embed injected. */
+export interface BuilderFiles { files: Record<string, string>; pics: Record<string, string>; }
+export async function saveBuilderSite(db: D1Database, botId: string, data: BuilderFiles): Promise<void> {
+  await ensureBuilderTables(db);
+  const now = new Date().toISOString();
+  await db.prepare("INSERT INTO biz_sites (bot_id, published, files_json, created_at, updated_at) VALUES (?, 1, ?, ?, ?) ON CONFLICT(bot_id) DO UPDATE SET published = 1, files_json = excluded.files_json, updated_at = excluded.updated_at")
+    .bind(botId, JSON.stringify(data), now, now).run();
+}
+export async function loadBuilderSite(db: D1Database, botId: string): Promise<BuilderFiles | null> {
+  try {
+    await ensureBuilderTables(db);
+    const r = await db.prepare("SELECT files_json FROM biz_sites WHERE bot_id = ? AND published = 1").bind(botId).first<{ files_json: string | null }>();
+    if (!r?.files_json) return null;
+    const d = JSON.parse(r.files_json);
+    if (!d || typeof d.files !== "object" || !d.files["index.html"]) return null;
+    return { files: d.files, pics: d.pics || {} };
+  } catch (err) { console.error("[builder-site load]", err instanceof Error ? err.message : err); return null; }
+}
+/** One line before </body>: the owner's Tello chat on every published page. */
+export function withEmbed(html: string, botId: string): string {
+  if (html.includes(`/embed/${botId}.js`)) return html;
+  const tag = `<script src="${ORIGIN}/embed/${botId}.js" async></script>`;
+  return html.includes("</body>") ? html.replace("</body>", tag + "</body>") : html + tag;
 }
