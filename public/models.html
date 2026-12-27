@@ -67,6 +67,53 @@
     .scroll { overflow-x: auto; }
     footer { border-top: 1px solid var(--line); padding: 1.5rem 0 2rem; color: var(--muted); font-size: .85rem; margin-top: 3rem; }
     @media (min-width: 900px) { .ts-slide.model { flex-basis: calc((100% - 28px) / 3); } }
+  
+    /* Navy/mint redesign + scroll animations (Eli, 2026-12-27, Verifast reference). */
+    :root { color-scheme: dark; --bg:#050d24; --ink:#050d24; --deep:#0d1c4d; --card:#0d1c4d; --input:#0a1740; --cream:#0d1c4d; --gold:#7ed99a; --goldInk:#07122e; --text:#ffffff; --body:#c7cdea; --muted:#aebadd; --line:#243579; --line2:#243579; --hover:#12205a; }
+    body { background: radial-gradient(900px 600px at 85% -5%, #263b9b 0, transparent 60%), linear-gradient(180deg,#0a1740,#050d24 520px) !important; color:#fff; }
+    a { color:#7ed99a; }
+    header { position:sticky; top:12px; z-index:30; margin:12px; padding:7px 8px 7px 14px !important; background:rgba(18,32,78,.88); backdrop-filter:blur(14px); border:0 !important; border-radius:999px; box-shadow:0 12px 35px rgba(0,0,0,.35); }
+    header .wrap { max-width:none; padding:0 6px; }
+    .brand, .logo { color:#fff !important; letter-spacing:-.04em; }
+    .brand span, .logo span { color:#7ed99a !important; }
+    .nav a, nav a { color:#c7cdea !important; }
+    h1 { font-weight:300 !important; font-size:clamp(2.6rem,7vw,4.6rem) !important; letter-spacing:-.05em !important; line-height:1.0 !important; color:#fff; }
+    h1 b, h1 strong { font-weight:750; }
+    h2 { letter-spacing:-.03em; }
+    .lede, .top p, p, li { color:#c7cdea; }
+    .kick, .perks li::before, .steps b { color:#7ed99a !important; }
+    .btn, .cta, .door.gold { background:#7ed99a !important; color:#07122e !important; border-color:#7ed99a !important; font-weight:650; transition:transform .25s ease, filter .25s ease; }
+    .btn:hover, .cta:hover { transform:translateY(-2px); filter:brightness(1.06); }
+    .btn.ghost, .cta.outline { background:transparent !important; color:#fff !important; border:1.5px solid #243579 !important; }
+    .card, .step, .steps li, .box, .net, .related a, details, .opt { background:#0d1c4d !important; border-color:#243579 !important; border-radius:24px !important; color:#fff; }
+    .ts-slide { border-radius:26px !important; }
+    .ts-slide.model, .ts-slide.free, .ts-slide.yellow, .ts-slide.green, .ts-slide.gold { color:#0a1740; }
+    .model li, .model .what, .ts-slide p, .ts-slide h3 { color:#0a1740; }
+    .model .sub { color:#34406b; }
+    .ts-slide.dark p, .ts-slide.dark h3 { color:#fff; }
+    .chips li { background:#0d1c4d !important; border-color:#243579 !important; color:#fff; }
+    input, textarea, select { background:#0a1740 !important; color:#fff !important; border-color:#243579 !important; border-radius:14px !important; }
+    input::placeholder, textarea::placeholder { color:#93a0c9; }
+    pre, .code, .bio { background:#0a1740 !important; color:#c7cdea !important; border-color:#243579 !important; }
+    .have:has(input:checked), .opt:has(input:checked) { border-color:#7ed99a !important; background:#12205a !important; }
+    .have input, .opt input { accent-color:#7ed99a; }
+    .plans { background:#0d1c4d !important; border-color:#243579 !important; }
+    .plans button[aria-pressed="true"] { background:#7ed99a !important; color:#07122e !important; }
+    .compare th, .compare td { border-color:#243579 !important; color:#c7cdea; }
+    .err { color:#ff9b8a !important; }
+    footer { border-color:#243579 !important; color:#93a0c9 !important; }
+    #bar { background:rgba(5,13,36,.96) !important; border-color:#243579 !important; }
+    #form:focus-within { box-shadow:0 0 0 4px rgba(126,217,154,.25) !important; }
+    /* Animations like the reference video: rise-and-fade on scroll, gentle card float. */
+    @keyframes tl-rise { from { opacity:0; transform:translateY(34px); } to { opacity:1; transform:none; } }
+    @keyframes tl-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px); } }
+    h1 { animation:tl-rise .8s cubic-bezier(.2,.7,.2,1) both; }
+    .lede, .top p { animation:tl-rise .8s .12s cubic-bezier(.2,.7,.2,1) both; }
+    .tl-reveal { opacity:0; transform:translateY(38px) scale(.985); transition:opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); }
+    .tl-reveal.tl-in { opacity:1; transform:none; }
+    .lead-card { animation:tl-float 6s ease-in-out infinite; }
+    .lead-card:nth-child(2) { animation-delay:-3s; }
+    @media (prefers-reduced-motion: reduce) { h1, .lede, .top p, .lead-card { animation:none; } .tl-reveal { opacity:1; transform:none; transition:none; } }
   </style>
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Tello", "item": "https://tello.live/"}, {"@type": "ListItem", "position": 2, "name": "Pick your Tello", "item": "https://tello.live/models"}]}]}</script>
 </head>
@@ -172,5 +219,13 @@
   <script src="/js/tello-slides.js" defer></script>
   <script src="/js/tello-hub-widget.js" defer></script>
   <script src="/js/tello-menu.js" defer></script>
+
+<script>
+(function(){ if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  var els=document.querySelectorAll('.card,.step,.steps li,.plan,.stat,.lead-card,.ts-slide,details,.box,.net,.related a,section h2');
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('tl-in');io.unobserve(e.target);}});},{threshold:.12});
+  els.forEach(function(el,i){ el.classList.add('tl-reveal'); el.style.transitionDelay=((i%4)*70)+'ms'; io.observe(el); });
+})();
+</script>
 </body>
 </html>
