@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://tello.live/builder">
 <meta property="og:image" content="https://tello.live/brand/tello-og-1200x630.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#121110">
+<meta name="theme-color" content="#081636">
 <link rel="icon" href="/brand/tello-mark.svg" type="image/svg+xml">
 <link rel="icon" href="/brand/tello-icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/brand/tello-apple-touch-180.png">
@@ -313,7 +313,21 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
   function usedPics() { var seen = {}; Object.keys(files).forEach(function (n) { (files[n].match(/images\/[a-z0-9-]+\.(?:jpg|png)/g) || []).forEach(function (p) { seen[p.slice(7)] = 1; }); }); return Object.keys(seen); }
   function previewDoc(name) {
     var h = files[name] || '', css = files['style.css'] || '';
-    h = h.replace(/<link[^>]+href="style\.css"[^>]*>/i, function () { return '<style>' + css + '</style>'; });
+    h = h.replace(/<link[^>]+href="style\.css"[^>]*>/i, function () { return '<style>' + css + '
+    /* Navy/mint redesign + animations (Eli 2026-12-27). Builder tokens: --ink is text. */
+    :root { --bg:#081636; --card:#16296b; --input:#10225c; --ink:#ffffff; --body:#d3dbf5; --muted:#aebadd; --line:#2e4390; --line2:#2e4390; --gold:#7ed99a; --goldInk:#07122e; }
+    body { background: radial-gradient(900px 600px at 85% -5%, #3550b8 0, transparent 60%), linear-gradient(180deg,#142a6e,#081636 560px); }
+    .top { top:12px; margin:12px; border-radius:999px; border:0; background:rgba(28,48,110,.92); box-shadow:0 12px 35px rgba(0,0,0,.35); }
+    .brand span, .hero h1 span { color:#7ed99a; }
+    .hero h1 { font-weight:300; letter-spacing:-.04em; }
+    .msg.me { background:#1d3585; }
+    #bar { background:rgba(8,22,54,.96); border-color:#2e4390; }
+    #menu .item:hover { background:#1d3585; }
+    @keyframes tl-rise { from { opacity:0; transform:translateY(34px); } to { opacity:1; transform:none; } }
+    .hero h1 { animation:tl-rise .8s cubic-bezier(.2,.7,.2,1) both; }
+    .hero p { animation:tl-rise .8s .12s cubic-bezier(.2,.7,.2,1) both; }
+    @media (prefers-reduced-motion: reduce) { .hero h1, .hero p { animation:none; } }
+  </style>'; });
     h = h.replace(/href="[a-z0-9-]+\.html(#[^"]*)?"/g, 'href="#"');
     var swap = function (t) { return t.replace(/images\/([a-z0-9-]+\.(?:jpg|png))/g, function (m, n) { return pics[n] ? pics[n].url : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; }); };
     return swap(h);
