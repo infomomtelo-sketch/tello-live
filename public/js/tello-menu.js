@@ -33,11 +33,11 @@
     + '#tm-menu .tm-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem}'
     + '#tm-menu .tm-x{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;background:#fff;color:#16181b;border:1px solid #e4dfd6;border-radius:12px;cursor:pointer}'
     + '#tm-menu h2{font:700 .72rem Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#8a6a00;margin:1.1rem 0 .35rem}'
-    + '#tm-menu a.tm-item{display:flex;align-items:center;gap:.7rem;border-radius:10px;padding:.6rem .5rem;color:#16181b;text-decoration:none;font-weight:600}'
+    + '#tm-menu a.tm-item{display:flex;align-items:center;gap:.7rem;border-radius:10px;padding:.6rem .5rem;color:#16181b !important;text-decoration:none;font-weight:600}'
     + '#tm-menu a.tm-item:hover,#tm-menu a.tm-sub:hover{background:#f5f1e8}#tm-menu a.tm-item svg{flex:none;color:#b88700}#tm-menu a.tm-item small{display:block;font-weight:400;color:#5d636a;font-size:.8rem}'
-    + '#tm-menu a.tm-sub{display:block;padding:.4rem .5rem .4rem 2.2rem;color:#5d636a;text-decoration:none;font-size:.9rem;border-radius:10px}'
+    + '#tm-menu a.tm-sub{display:block;padding:.4rem .5rem .4rem 2.2rem;color:#5d636a !important;text-decoration:none;font-size:.9rem;border-radius:10px}'
     + '#tm-menu [aria-current=page]{background:#fbf3d6;color:#16181b}'
-    + '#tm-menu .tm-legal{margin-top:1.4rem;font-size:.82rem;color:#5d636a;padding:0 .5rem}#tm-menu .tm-legal a{color:#7a5800}'
+    + '#tm-menu .tm-legal{margin-top:1.4rem;font-size:.82rem;color:#5d636a;padding:0 .5rem}#tm-menu .tm-legal a{color:#7a5800 !important}'
     + '.tm-btn:focus-visible,#tm-menu a:focus-visible,#tm-menu .tm-x:focus-visible{outline:2px solid #b88700;outline-offset:2px}';
   document.head.appendChild(css);
   var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tm-btn'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'tm-menu'); btn.setAttribute('aria-label', 'Open menu');
