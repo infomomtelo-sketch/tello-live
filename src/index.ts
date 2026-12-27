@@ -11,7 +11,7 @@ import { handleVideoSharePost, handleVideoShareGet } from "./video-share";
 import { handleVideoRequest } from "./video-request";
 import { handleVideoPay } from "./video-pay";
 import { handleBizBots, handleBotStripeEvent } from "./biz-bots";
-import { ensureBuilderTables, renderSite } from "./biz-site";
+import { ensureBuilderTables, renderSite, loadBuilderSite, withEmbed } from "./biz-site";
 import { ensureAnyWebhook, handleStripeWebhook, type BillingEnv } from "./billing";
 import { runGreenBriefings } from "./biz-green";
 import { sendWeeklyStats } from "./biz-stats";
@@ -75,8 +75,25 @@ export default {
     // Business pages: the hosted chat for one business is /b/<id>, served by the same static page for every id.
     if (get && /^\/b\/[a-f0-9]{10}$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL("/b", url).toString(), request));
     // Tello builder v1: the owner's one-page website, rendered from the same notes the chat answers from.
-    const sitePage = url.pathname.match(/^\/s\/([a-f0-9]{10})$/);
+    const sitePage = url.pathname.match(/^\/s\/([a-f0-9]{10})(?:\/([a-z0-9][a-z0-9-]{0,40}\.(?:html|css))|\/images\/([a-z0-9][a-z0-9-]{0,30}\.(?:jpg|png)))?$/);
     if (get && sitePage) {
+      // Builder-published multi-page site first; the notes one-pager is the fallback.
+      const built = await loadBuilderSite(env.DB, sitePage[1]);
+      if (built) {
+        const head = request.method === "HEAD";
+        if (sitePage[3]) {
+          const data = built.pics[sitePage[3]];
+          if (data) {
+            const bytes = Uint8Array.from(atob(data.split(",")[1]), (c) => c.charCodeAt(0));
+            return new Response(head ? null : bytes, { headers: { "Content-Type": sitePage[3].endsWith(".png") ? "image/png" : "image/jpeg", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" } });
+          }
+        } else {
+          const name = sitePage[2] || "index.html";
+          const file = built.files[name];
+          if (file) return new Response(head ? null : (name.endsWith(".css") ? file : withEmbed(file, sitePage[1])), { headers: { "Content-Type": name.endsWith(".css") ? "text/css; charset=utf-8" : "text/html; charset=utf-8", "Cache-Control": "public, max-age=60", "X-Content-Type-Options": "nosniff" } });
+        }
+        return new Response(head ? null : "Page not found. <a href=\"/s/" + sitePage[1] + "\">Back to the home page</a>", { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+      }
       try {
         await ensureBuilderTables(env.DB);
         const bot = await env.DB.prepare("SELECT b.id, b.business, b.site_url, b.facts, b.greeting, b.extra FROM biz_bots b JOIN biz_sites s ON s.bot_id = b.id WHERE b.id = ? AND s.published = 1").bind(sitePage[1]).first<any>();
