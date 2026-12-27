@@ -274,7 +274,7 @@ function manageView(b: Bot, leads: unknown[], pro: Pro, uploads: boolean) {
     price: BOT_PRICE.cents / 100, pro_price: PRO_PRICE.cents / 100, plan: pro.plan, pro_on: proOn(b, pro), pro_settings: { uploads, audience: pro.audience, suggestions: pro.suggestions, example_q: pro.example_q, example_a: pro.example_a, cta: pro.cta },
     meet_url: `${ORIGIN}/m/${b.id}`, chat_url: `${ORIGIN}/b/${b.id}`, embed: `<script src="${ORIGIN}/embed/${b.id}.js" async></script>`, leads,
     billing_on: true, green_on: GOOD.includes(b.status),
-    cap: capFor(b), cap_green: DAILY_CAP, cap_free: FREE_CAP, trial_over: !GOOD.includes(b.status) && Date.parse(b.trial_ends) < Date.now(),
+    cap: capFor(b), cap_green: DAILY_CAP, cap_free: FREE_CAP, trial_over: false, // free bots are created with status trial + trial_ends +7d, but that is not a Green trial; never alarm free owners
   };
 }
 
