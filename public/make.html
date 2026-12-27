@@ -359,7 +359,7 @@ function buildVideoHtml(cfg) {
    otherwise WebM, and the button says so. A scene whose voice recording
    failed records silent. Keep this in step with PLAYER_CSS / playerMain:
    same sizes, same colours, same words. */
-var recBusy = false, recCache = null, recShort = 0;
+var recBusy = false, recCache = null, recShort = 0, recTotal = 0;
 
 function recMime() {
   if (!window.MediaRecorder) return null;
@@ -795,9 +795,11 @@ async function recRecord(cfg, onProgress) {
       try { buf = await actx.decodeAudioData(recDataUriToBuffer(s.audio)); dur = buf.duration; } catch (e) { buf = null; }
       // Some browsers decode a voice line much shorter than it is spoken. A scene must last at least as long as the line takes to
       // read, or the whole video collapses to a few seconds (a 58 second video came out at 18). Keep the preview's pacing instead.
-      var need = words(s.say) / 3.2;
-      if (buf && buf.duration < need * 0.6) { dur = Math.max(buf.duration, need + 0.8); shortLines++; }
+      var need = words(s.say) / 3.6 + 0.6;
+      if (buf && buf.duration < need * 0.75) shortLines++;
+      dur = Math.max(dur, need);
     }
+    if (cfg.narrate && s.say) dur = Math.max(dur, words(s.say) / 3.6 + 0.6);
     buffers.push(buf); durs.push(dur);
   }
   var tim = recTimings(cfg, durs);
@@ -833,7 +835,7 @@ async function recRecord(cfg, onProgress) {
   await stopped;
   sources.forEach(function (s2) { try { s2.stop(); } catch (e) {} });
   if (actx) { try { actx.close(); } catch (e) {} }
-  recShort = shortLines;
+  recShort = shortLines; recTotal = tim.total;
   return new Blob(chunks, { type: mime.mime || 'video/webm' });
 }
 async function recGetBlob(cfg, stat) {
@@ -864,7 +866,7 @@ async function recDownload(cfg, v, stat) {
   a.download = recFileName(v, c.ext);
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
-  stat.textContent = 'Saved as ' + a.download + '.' + (recShort ? ' This browser played some voice lines short, so parts of the voice may be cut. Download HTML keeps the full voice.' : '');
+  stat.textContent = 'Saved as ' + a.download + ' (about ' + Math.round(recTotal) + ' seconds).' + (recShort ? ' This browser played some voice lines short, so parts of the voice may be cut. Download HTML keeps the full voice.' : '');
 }
 async function recShare(cfg, v, stat) {
   var c = await recGetBlob(cfg, stat); if (!c) return;
