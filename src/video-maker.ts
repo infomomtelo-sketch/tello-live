@@ -246,11 +246,14 @@ function toBase64(bytes) {
 
 // Tello's own voice (hosted Kokoro af_heart, the voice in the Tello videos) when a DeepInfra key is set; otherwise a warm
 // Workers AI voice first and a second model as a backup.
-async function kokoro(key, text) {
+// Three voices. Each maps to a hosted Kokoro voice and a Workers AI Aura speaker; the last-resort Melo model has one voice only.
+const VOICES = { warm: { kokoro: 'af_heart', aura: 'luna' }, bright: { kokoro: 'af_bella', aura: 'asteria' }, deep: { kokoro: 'am_michael', aura: 'orion' } };
+
+async function kokoro(key, text, voice = 'af_heart') {
   try {
     const r = await fetch('https://api.deepinfra.com/v1/openai/audio/speech', {
       method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'hexgrad/Kokoro-82M', input: text, voice: 'af_heart', response_format: 'mp3' }),
+      body: JSON.stringify({ model: 'hexgrad/Kokoro-82M', input: text, voice, response_format: 'mp3' }),
     });
     if (!r.ok) { console.error('video-voice kokoro', r.status); return null; }
     const buf = new Uint8Array(await r.arrayBuffer());
@@ -258,10 +261,11 @@ async function kokoro(key, text) {
   } catch (e) { console.error('video-voice kokoro', e && e.message); return null; }
 }
 
-async function speak(ai, text, env) {
-  if (env && env.DEEPINFRA_API_KEY) { const k = await kokoro(env.DEEPINFRA_API_KEY, text); if (k) return k; }
+async function speak(ai, text, env, name = 'warm') {
+  const v = VOICES[name] || VOICES.warm;
+  if (env && env.DEEPINFRA_API_KEY) { const k = await kokoro(env.DEEPINFRA_API_KEY, text, v.kokoro); if (k) return k; }
   try {
-    const out = await ai.run('@cf/deepgram/aura-1', { text, speaker: 'luna' }, { returnRawResponse: true });
+    const out = await ai.run('@cf/deepgram/aura-1', { text, speaker: v.aura }, { returnRawResponse: true });
     const buf = out instanceof Response ? new Uint8Array(await out.arrayBuffer()) : out instanceof ArrayBuffer ? new Uint8Array(out) : out && out.audio ? null : null;
     if (buf && buf.length > 500) return 'data:audio/mpeg;base64,' + toBase64(buf);
     if (out && typeof out.audio === 'string' && out.audio.length > 500) return 'data:audio/mpeg;base64,' + out.audio;
@@ -282,7 +286,7 @@ async function voicePost(request, env) {
   try { const raw = await request.text(); if (raw.length > 2000) return json({ error: 'Too long.' }, 413); body = JSON.parse(raw); } catch (e) { return json({ error: 'Bad request.' }, 400); }
   const text = String((body && body.text) || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 320);
   if (text.length < 2) return json({ error: 'Nothing to say.' }, 400);
-  const audio = await speak(env.AI, text, env);
+  const audio = await speak(env.AI, text, env, typeof body.voice === 'string' && Object.prototype.hasOwnProperty.call(VOICES, body.voice) ? body.voice : 'warm');
   if (!audio) return json({ error: 'voice_failed' }, 503);
   return json({ audio });
 }
