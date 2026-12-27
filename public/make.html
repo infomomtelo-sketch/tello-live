@@ -163,6 +163,48 @@ body.started .doors, body.started .page-title p { display: none; } /* more room 
     @media (prefers-reduced-motion: reduce) { h1, .lede, .top p, .lead-card { animation:none; } .tl-reveal { opacity:1; transform:none; transition:none; } }
   </style>
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Tello", "item": "https://tello.live/"}, {"@type": "ListItem", "position": 2, "name": "Make a video", "item": "https://tello.live/make"}]}, {"@type": "WebApplication", "name": "Tello video maker", "applicationCategory": "MultimediaApplication", "operatingSystem": "Web", "url": "https://tello.live/make", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Type a few words and paste your website link to get a short narrated video you can play, share or download."}]}</script>
+<style>
+    /* Contrast fixes from live page-by-page check (2026-12-27). */
+    h1, h2, h3 { color:#fff; }
+    .ts-slide h3, .plan h3 { color:#0a1740; }
+    .hear, .menu-btn, .voice-btn, #newTop, .door, .chip, header button { color:#fff !important; }
+    .door.gold, .btn.solid, #send { color:#07122e !important; }
+    div.cta, .final .cta { background:transparent !important; color:inherit !important; }
+    a.cta, button.cta { background:#7ed99a !important; color:#07122e !important; border-radius:999px; }
+    a.cta.outline { background:#ffffff !important; color:#087f4d !important; border:1.5px solid #7ed99a !important; }
+    .ts-slide { background:#ffffff; color:#0a1740; }
+    .ts-slide p { color:#34406b !important; }
+    .ts-slide .tag { color:#5a6a9e !important; }
+    .ts-slide.dark { background:#0d1c4d !important; color:#fff; }
+    .ts-slide.dark p { color:#c7cdea !important; }
+    .ts-slide.dark h3 { color:#fff; }
+    .plan a { color:#087f4d; font-weight:700; }
+    .plan.featured a { color:#07122e; }
+    [id] { scroll-margin-top:110px; }
+    #planNote { background:rgba(126,217,154,.14); border:1px solid #7ed99a; color:#dff7e8; border-radius:16px; padding:.8rem 1rem; font-weight:600; }
+    .page-title h1 { font-weight:300 !important; }
+    .chips li { background:#0d1c4d !important; border-color:#243579 !important; color:#fff !important; }
+    .price small { color:#aebadd !important; }
+    .err { color:#ff9b8a !important; } .ok { color:#8fe3b0 !important; }
+  
+    /* Brighten + FAQ readable (Eli screenshot 2026-12-27: "too dark"). */
+    body { background: radial-gradient(900px 600px at 85% -5%, #3550b8 0, transparent 60%), linear-gradient(180deg,#142a6e,#081636 560px) !important; }
+    header { background:rgba(28,48,110,.92) !important; }
+    .card, .step, .steps li, .box, .net, .related a, details, .opt, .chips li { background:#16296b !important; border-color:#2e4390 !important; }
+    summary { color:#ffffff !important; padding:.95rem 1.15rem !important; }
+    details p { color:#d3dbf5 !important; padding:0 1.15rem 1rem !important; }
+    .faqv h2 { color:#ffffff !important; }
+    .lede, .top p, p, li { color:#d3dbf5; }
+    .ts-slide p, .plan p { color:#34406b !important; }
+    input, textarea, select { background:#10225c !important; border-color:#2e4390 !important; }
+  
+    /* Round 3 contrast (live re-check 2026-12-27). */
+    .model h2, .ts-slide h2 { color:#0a1740 !important; }
+    .menu-btn, .voice-btn, #newTop, .door, .chip { background:#16296b !important; color:#ffffff !important; border-color:#2e4390 !important; }
+    .door.gold { background:#7ed99a !important; color:#07122e !important; }
+    .hero::before { background:radial-gradient(circle, rgba(126,217,154,.18), transparent 65%) !important; }
+    .ts-slide a { color:#087f4d; }
+</style>
 </head>
 <body>
 <header>
@@ -430,48 +472,7 @@ var BUBBLES = [[5, 10, 30, 9], [22, 78, 22, 11], [41, 20, 16, 8], [58, 86, 26, 1
 function buildVideoHtml(cfg) {
   var json = JSON.stringify(cfg).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   var title = (cfg.feature + ' | ' + cfg.product).replace(/[<>&"]/g, '');
-  return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet"><style>' + PLAYER_CSS + '
-    /* Contrast fixes from live page-by-page check (2026-12-27). */
-    h1, h2, h3 { color:#fff; }
-    .ts-slide h3, .plan h3 { color:#0a1740; }
-    .hear, .menu-btn, .voice-btn, #newTop, .door, .chip, header button { color:#fff !important; }
-    .door.gold, .btn.solid, #send { color:#07122e !important; }
-    div.cta, .final .cta { background:transparent !important; color:inherit !important; }
-    a.cta, button.cta { background:#7ed99a !important; color:#07122e !important; border-radius:999px; }
-    a.cta.outline { background:#ffffff !important; color:#087f4d !important; border:1.5px solid #7ed99a !important; }
-    .ts-slide { background:#ffffff; color:#0a1740; }
-    .ts-slide p { color:#34406b !important; }
-    .ts-slide .tag { color:#5a6a9e !important; }
-    .ts-slide.dark { background:#0d1c4d !important; color:#fff; }
-    .ts-slide.dark p { color:#c7cdea !important; }
-    .ts-slide.dark h3 { color:#fff; }
-    .plan a { color:#087f4d; font-weight:700; }
-    .plan.featured a { color:#07122e; }
-    [id] { scroll-margin-top:110px; }
-    #planNote { background:rgba(126,217,154,.14); border:1px solid #7ed99a; color:#dff7e8; border-radius:16px; padding:.8rem 1rem; font-weight:600; }
-    .page-title h1 { font-weight:300 !important; }
-    .chips li { background:#0d1c4d !important; border-color:#243579 !important; color:#fff !important; }
-    .price small { color:#aebadd !important; }
-    .err { color:#ff9b8a !important; } .ok { color:#8fe3b0 !important; }
-  
-    /* Brighten + FAQ readable (Eli screenshot 2026-12-27: "too dark"). */
-    body { background: radial-gradient(900px 600px at 85% -5%, #3550b8 0, transparent 60%), linear-gradient(180deg,#142a6e,#081636 560px) !important; }
-    header { background:rgba(28,48,110,.92) !important; }
-    .card, .step, .steps li, .box, .net, .related a, details, .opt, .chips li { background:#16296b !important; border-color:#2e4390 !important; }
-    summary { color:#ffffff !important; padding:.95rem 1.15rem !important; }
-    details p { color:#d3dbf5 !important; padding:0 1.15rem 1rem !important; }
-    .faqv h2 { color:#ffffff !important; }
-    .lede, .top p, p, li { color:#d3dbf5; }
-    .ts-slide p, .plan p { color:#34406b !important; }
-    input, textarea, select { background:#10225c !important; border-color:#2e4390 !important; }
-  
-    /* Round 3 contrast (live re-check 2026-12-27). */
-    .model h2, .ts-slide h2 { color:#0a1740 !important; }
-    .menu-btn, .voice-btn, #newTop, .door, .chip { background:#16296b !important; color:#ffffff !important; border-color:#2e4390 !important; }
-    .door.gold { background:#7ed99a !important; color:#07122e !important; }
-    .hero::before { background:radial-gradient(circle, rgba(126,217,154,.18), transparent 65%) !important; }
-    .ts-slide a { color:#087f4d; }
-  </style></head><body>' +
+  return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet"><style>' + PLAYER_CSS + '</style></head><body>' +
     '<div id="holder"><div id="stage">' + BUBBLES + '<i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><div id="bignum"></div><div id="copy"><div id="kick"></div><h1 id="head"></h1><p id="sub"></p><span id="pill"></span><div id="credit">Made with tello.live</div></div>' +
     '<div id="phone"><div id="screen"></div></div><div id="cc"></div><div id="bar"><i id="fill"></i></div></div></div>' +
     '<div id="ctl"><button id="play" type="button">Play</button><button id="restart" type="button">Restart</button><button id="ccBtn" type="button" aria-pressed="true">Captions</button><button id="narBtn" type="button">Voice</button><button id="musBtn" type="button">Music</button><button id="fs" type="button">Full screen</button></div>' +
