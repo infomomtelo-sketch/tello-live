@@ -131,7 +131,7 @@ body.started .doors, body.started .page-title p { display: none; } /* more room 
   <div class="menu-sec"><div class="menu-lab">Style</div><div id="mStyle"></div></div>
   <div class="menu-sec"><div class="menu-lab">Shape</div><div class="two" id="mShape"></div></div>
   <div class="menu-sec"><div class="menu-lab">Look</div><div class="swatches" id="mLook"></div></div>
-  <div class="menu-sec"><div class="menu-lab">Sound</div><button type="button" class="opt row" id="mVoice" aria-pressed="true"><span><b>Spoken narration</b><small>Tello records a natural voice. Starts when you press Play.</small></span><span id="mVoiceState">On</span></button></div>
+  <div class="menu-sec"><div class="menu-lab">Sound</div><button type="button" class="opt row" id="mVoice" aria-pressed="true"><span><b>Spoken narration</b><small>Tello records a natural voice. Starts when you press Play.</small></span><span id="mVoiceState">On</span></button><div class="two" id="mVoices"></div><button type="button" class="opt row" id="mMusic" aria-pressed="true"><span><b>Background music</b><small>Soft original music under the voice.</small></span><span id="mMusicState">Soft</span></button></div>
   <div class="menu-sec"><div class="menu-lab">Good to know</div><p class="hint">Free. The link is only read to write your video, and nothing is saved. Pictures you add stay on your device. Only add pictures you own, with no residents, patients or children. No PHI: never share resident names, medical details, medications, diagnoses, or care records. Need a polished MP4 made for you? <a href="/videos#samples">See samples and request one</a>.</p></div>
   <div class="menu-sec"><div class="menu-lab">More</div>
     <a class="opt" href="/videos" ><b>Watch the Tello sample</b><small>See the kind of video we make, then ask for one.</small></a>
@@ -160,6 +160,42 @@ var LOOKS = {
   forest: { name: 'Forest', bg1: '#0f2a22', bg2: '#1f6140', ink: '#f4f1e6', muted: '#bdd1c5', accent: '#e8a23d', accentInk: '#1a1408', cap: 'rgba(6,20,15,.82)', capInk: '#ffffff' },
   night:  { name: 'Night',  bg1: '#14122b', bg2: '#2f2670', ink: '#f1f0fb', muted: '#bcb8e3', accent: '#8ab4ff', accentInk: '#0b1230', cap: 'rgba(10,8,30,.82)', capInk: '#ffffff' }
 };
+
+/* ───────────────────────── Background music ─────────────────────────
+   Original ambient pad made in the browser (no recording, nothing licensed). Self-contained: it is serialised into the video page
+   with toString(), and it is also used by the recorder. outs = audio nodes to feed. */
+function telloBed(ac, outs, vol) {
+  var g = ac.createGain(); g.gain.value = 0;
+  var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 950; lp.Q.value = 0.4;
+  lp.connect(g); outs.forEach(function (o) { g.connect(o); });
+  var chords = [[110, 220, 261.63, 329.63], [87.31, 174.61, 220, 261.63], [130.81, 261.63, 329.63, 392], [98, 196, 246.94, 293.66]]; // Am F C G
+  var oscs = [], on = false;
+  function start() {
+    if (on) return; on = true;
+    var t0 = ac.currentTime + 0.05, level = vol == null ? 0.04 : vol;
+    g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(level, t0 + 2.5);
+    for (var c = 0; c < 24; c++) {
+      var at = t0 + c * 6;
+      chords[c % 4].forEach(function (f, k) {
+        [0, 1].forEach(function (d) {
+          var o = ac.createOscillator(), e = ac.createGain();
+          o.type = d ? 'triangle' : 'sine'; o.frequency.value = f; o.detune.value = d ? 7 : -5;
+          var peak = (k === 0 ? 0.5 : 0.24) * (d ? 0.6 : 1);
+          e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(peak, at + 1.8); e.gain.linearRampToValueAtTime(peak * 0.85, at + 4.8); e.gain.linearRampToValueAtTime(0, at + 7);
+          o.connect(e); e.connect(lp); o.start(at); o.stop(at + 7.1); oscs.push(o);
+        });
+      });
+    }
+  }
+  function stop(fade) {
+    if (!on) return; on = false;
+    var now = ac.currentTime, f = fade || 0.8;
+    try { g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0, now + f); } catch (e) {}
+    var list = oscs; oscs = [];
+    setTimeout(function () { list.forEach(function (o) { try { o.stop(); } catch (e) {} try { o.disconnect(); } catch (e) {} }); }, f * 1000 + 100);
+  }
+  return { start: start, stop: stop, isOn: function () { return on; } };
+}
 
 /* ───────────────────────── Player ─────────────────────────
    playerMain runs INSIDE the video page (iframe or downloaded file). It is serialised with toString(),
@@ -273,12 +309,17 @@ function playerMain() {
     });
   }
 
+  var AC = window.AudioContext || window.webkitAudioContext, ac = null, bed = null, musicOn = cfg.music === 'soft' && !!AC && !cfg.still;
+  function bedStart() { if (!musicOn || !AC) return; try { if (!ac) { ac = new AC(); bed = telloBed(ac, [ac.destination]); } if (ac.state === 'suspended') ac.resume(); bed.start(); } catch (e) {} }
+  function bedStop(f) { try { if (bed) bed.stop(f); } catch (e) {} }
+  var mb = $('musBtn'); if (!musicOn) mb.style.display = 'none'; else mb.setAttribute('aria-pressed', 'true');
+  mb.addEventListener('click', function () { musicOn = !musicOn; this.setAttribute('aria-pressed', String(musicOn)); if (musicOn) { if (playing) bedStart(); } else bedStop(0.4); });
   async function play(from) {
-    var my = ++token; playing = true; setBtn();
+    var my = ++token; playing = true; setBtn(); bedStart();
     for (var i = from; i < n; i++) { show(i); await say(i, my); if (my !== token) return; }
-    playing = false; idx = 0; setBtn(true);
+    playing = false; idx = 0; setBtn(true); bedStop(1.2);
   }
-  function stop() { token++; playing = false; clearInterval(typer); try { if (aud) aud.pause(); speechSynthesis.cancel(); } catch (e) {} setBtn(); }
+  function stop() { token++; playing = false; clearInterval(typer); try { if (aud) aud.pause(); speechSynthesis.cancel(); } catch (e) {} bedStop(0.5); setBtn(); }
   function setBtn(ended) { playBtn.textContent = playing ? 'Pause' : (ended ? 'Replay' : 'Play'); }
   playBtn.addEventListener('click', function () { if (playing) stop(); else play(playBtn.textContent === 'Replay' ? 0 : idx); });
   $('restart').addEventListener('click', function () { stop(); play(0); });
@@ -345,8 +386,8 @@ function buildVideoHtml(cfg) {
   return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet"><style>' + PLAYER_CSS + '</style></head><body>' +
     '<div id="holder"><div id="stage">' + BUBBLES + '<i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><div id="bignum"></div><div id="copy"><div id="kick"></div><h1 id="head"></h1><p id="sub"></p><span id="pill"></span><div id="credit">Made with tello.live</div></div>' +
     '<div id="phone"><div id="screen"></div></div><div id="cc"></div><div id="bar"><i id="fill"></i></div></div></div>' +
-    '<div id="ctl"><button id="play" type="button">Play</button><button id="restart" type="button">Restart</button><button id="ccBtn" type="button" aria-pressed="true">Captions</button><button id="narBtn" type="button">Voice</button><button id="fs" type="button">Full screen</button></div>' +
-    '<script id="cfg" type="application/json">' + json + '</scr' + 'ipt><script>(' + playerMain.toString() + ')();</scr' + 'ipt></body></html>';
+    '<div id="ctl"><button id="play" type="button">Play</button><button id="restart" type="button">Restart</button><button id="ccBtn" type="button" aria-pressed="true">Captions</button><button id="narBtn" type="button">Voice</button><button id="musBtn" type="button">Music</button><button id="fs" type="button">Full screen</button></div>' +
+    '<script id="cfg" type="application/json">' + json + '</scr' + 'ipt><script>' + telloBed.toString() + ';(' + playerMain.toString() + ')();</scr' + 'ipt></body></html>';
 }
 
 
@@ -820,11 +861,13 @@ async function recRecord(cfg, onProgress) {
     try { src.start(t0 + tim.starts[j]); } catch (e) {}
     sources.push(src);
   }
+  var bed = null; if (actx && cfg.music === 'soft') { try { bed = telloBed(actx, [dest, actx.destination]); bed.start(); } catch (e) { bed = null; } }
   rec.start(250);
   var startPerf = performance.now(), LEAD = 0.2;
   await new Promise(function (resolve) {
     function frame(now) {
       var t = (now - startPerf) / 1000 - LEAD;
+      if (bed && bed.isOn() && t >= tim.total - 1.2) bed.stop(1.1);
       if (t >= tim.total) { try { rec.stop(); } catch (e) {} resolve(); return; }
       recDraw(x, cfg, lay, Math.max(0, t), tim, imgs, durs);
       if (onProgress) onProgress(Math.max(0, t), tim.total);
@@ -833,6 +876,7 @@ async function recRecord(cfg, onProgress) {
     requestAnimationFrame(frame);
   });
   await stopped;
+  if (bed) { try { bed.stop(0.1); } catch (e) {} }
   sources.forEach(function (s2) { try { s2.stop(); } catch (e) {} });
   if (actx) { try { actx.close(); } catch (e) {} }
   recShort = shortLines; recTotal = tim.total;
@@ -898,8 +942,8 @@ var $ = function (id) { return document.getElementById(id); };
 var col = $('col'), log = $('log'), box = $('msg'), sendBtn = $('send');
 var convo = [], current = null, lastLink = '', busy = false;
 var STYLES = [['tello', 'Like Tello', 'A phone walkthrough with captions, like a product demo.'], ['animation', 'Animation', 'Big moving words and shapes.'], ['slides', 'Slides', 'Clean slides with big step numbers.']];
-var prefs = { style: 'tello', shape: 'wide', look: 'tello', voice: true };
-try { var sv = JSON.parse(localStorage.getItem('tello_vprefs') || '{}'); ['style', 'shape', 'look'].forEach(function (k) { if (sv[k]) prefs[k] = sv[k]; }); if (sv.voice === false) prefs.voice = false; } catch (e) {}
+var prefs = { style: 'tello', shape: 'wide', look: 'tello', voice: true, music: 'soft', vname: 'warm' };
+try { var sv = JSON.parse(localStorage.getItem('tello_vprefs') || '{}'); ['style', 'shape', 'look'].forEach(function (k) { if (sv[k]) prefs[k] = sv[k]; }); if (sv.voice === false) prefs.voice = false; if (sv.music === 'off') prefs.music = 'off'; if (['warm', 'bright', 'deep'].indexOf(sv.vname) >= 0) prefs.vname = sv.vname; } catch (e) {}
 if (!STYLES.some(function (x) { return x[0] === prefs.style; })) prefs.style = 'tello';
 if (prefs.shape !== 'tall') prefs.shape = 'wide';
 if (!LOOKS[prefs.look]) prefs.look = 'tello';
@@ -930,15 +974,16 @@ function cfgFromSpec(v) {
   steps.forEach(function (s, i) { var say = s.say || (s.title + (/[.!?]$/.test(s.title) ? '' : '.') + (s.detail ? ' ' + s.detail : '')); scenes.push({ kind: 'step', n: i + 1, kick: 'Step ' + (i + 1) + ' of ' + steps.length, head: s.title, sub: s.detail, say: say, img: imgs.length > 1 ? imgs[(i + 1) % imgs.length] : '', title: s.title, detail: s.detail, ms: ms(say) }); });
   var endSay = v.endSay || (v.cta + (v.url ? ' Visit ' + v.url + '.' : ''));
   scenes.push({ kind: 'end', kick: v.product, head: v.cta, sub: '', pill: v.url, say: endSay, img: imgs[0] || '', ms: ms(endSay) });
-  return { product: v.product, feature: v.feature, shape: v.shape, style: v.style || 'tello', look: LOOKS[v.look] || LOOKS.tello, narrate: prefs.voice !== false, voice: '', rate: 1, credit: true, steps: steps.length, stepTitles: steps.map(function (s) { return s.title; }), scenes: scenes };
+  return { product: v.product, feature: v.feature, shape: v.shape, style: v.style || 'tello', look: LOOKS[v.look] || LOOKS.tello, narrate: prefs.voice !== false, music: prefs.music, vname: prefs.vname, voice: '', rate: 1, credit: true, steps: steps.length, stepTitles: steps.map(function (s) { return s.title; }), scenes: scenes };
 }
 
 var voiceCache = {}, voiceOff = false;
 function fetchVoice(text) {
-  if (voiceCache[text]) return Promise.resolve(voiceCache[text]);
-  return fetch('/api/public/video-voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text }) })
+  var vn = prefs.vname || 'warm', ck = vn + '|' + text;
+  if (voiceCache[ck]) return Promise.resolve(voiceCache[ck]);
+  return fetch('/api/public/video-voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text, voice: vn }) })
     .then(function (r) { if (r.status === 503) voiceOff = true; return r.ok ? r.json() : null; })
-    .then(function (d) { if (d && typeof d.audio === 'string' && d.audio.indexOf('data:audio/') === 0) { voiceCache[text] = d.audio; return d.audio; } return ''; })
+    .then(function (d) { if (d && typeof d.audio === 'string' && d.audio.indexOf('data:audio/') === 0) { voiceCache[ck] = d.audio; return d.audio; } return ''; })
     .catch(function () { return ''; });
 }
 // Records each line in a natural voice; any line that fails keeps the device voice.
@@ -1102,10 +1147,13 @@ function renderMenu() {
     var i = document.createElement('i'); i.style.background = L.accent; s.appendChild(i);
     s.addEventListener('click', function () { setPref('look', k); }); c.appendChild(s);
   });
+  var mv = $('mVoices'); mv.textContent = '';
+  [['warm', 'Warm'], ['bright', 'Bright'], ['deep', 'Deep']].forEach(function (x) { mv.appendChild(optBtn(x[1], '', prefs.vname === x[0], function () { setPref('vname', x[0]); })); });
+  $('mMusic').setAttribute('aria-pressed', String(prefs.music === 'soft')); $('mMusicState').textContent = prefs.music === 'soft' ? 'Soft' : 'Off';
   $('mVoice').setAttribute('aria-pressed', String(prefs.voice)); $('mVoiceState').textContent = prefs.voice ? 'On' : 'Off';
   var vb = $('voiceBtn'); if (vb) { vb.setAttribute('aria-pressed', String(prefs.voice)); $('voiceLbl').textContent = prefs.voice ? 'Voice on' : 'Voice off'; vb.setAttribute('aria-label', prefs.voice ? 'Narration voice is on. Tap to turn it off' : 'Narration voice is off. Tap to turn it on'); }
 }
-var NAMES = { style: { tello: 'the Tello style', animation: 'the animation style', slides: 'the slides style' }, shape: { wide: 'wide', tall: 'vertical' } };
+var NAMES = { vname: { warm: 'the warm voice', bright: 'the bright voice', deep: 'the deep voice' }, music: { soft: 'soft background music', off: 'no background music' }, style: { tello: 'the Tello style', animation: 'the animation style', slides: 'the slides style' }, shape: { wide: 'wide', tall: 'vertical' } };
 function setPref(k, val) {
   if (prefs[k] === val) { openMenu(false); return; }
   prefs[k] = val; savePrefs(); renderMenu(); openMenu(false);
@@ -1117,6 +1165,7 @@ menuBtn.addEventListener('click', function () { openMenu(true); });
 $('menuX').addEventListener('click', function () { openMenu(false); });
 ovl.addEventListener('click', function () { openMenu(false); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menuEl.classList.contains('on')) openMenu(false); });
+$('mMusic').addEventListener('click', function () { setPref('music', prefs.music === 'soft' ? 'off' : 'soft'); });
 $('mVoice').addEventListener('click', function () { prefs.voice = !prefs.voice; savePrefs(); renderMenu(); });
 $('voiceBtn').addEventListener('click', function () { prefs.voice = !prefs.voice; savePrefs(); renderMenu(); });
 function startOver() { document.body.classList.remove('started'); convo = []; current = null; lastLink = ''; col.textContent = ''; mine = []; paintPics(); openMenu(false); var h = addMsg('ai', 'Fresh start. Tell me what the video is for in a few words, and paste your website link.'); addChips(h, [['Try an example', EXAMPLE]]); }
