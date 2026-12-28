@@ -90,6 +90,13 @@
     + '.tc-vbot .side{min-height:44px;min-width:44px;border:1px solid #3a352a;background:#1b1a17;color:#f6f1e6;border-radius:999px;padding:.4rem .9rem;font-weight:600;font-size:.88rem}'
     + '.tc-vsend{width:72px;height:72px;border-radius:50%;border:0;background:#ffc61a;color:#1a1400;display:inline-flex;align-items:center;justify-content:center}'
     + '.tc-vsend:disabled{opacity:.45;cursor:default}'
+    + '.tc-setup{display:flex;flex-direction:column;gap:.55rem;margin-top:.7rem;padding:.85rem;background:var(--tc-card);border:1px solid var(--tc-line);border-radius:18px}'
+    + '.tc-setup label{display:flex;flex-direction:column;gap:.2rem;margin:0;font-size:.8rem;font-weight:600;color:var(--tc-muted)}'
+    + '.tc-setup input,.tc-setup textarea{width:100%;min-height:44px;margin:0;background:var(--tc-input);color:var(--tc-ink);border:1px solid var(--tc-line);border-radius:12px;padding:.5rem .7rem;font:400 1rem Inter,system-ui,sans-serif}'
+    + '.tc-setup p{margin:0;font-size:.8rem;color:var(--tc-muted)}.tc-setup p.err{color:var(--tc-err)}.tc-setup p.err:empty{display:none}.tc-setup strong{color:var(--tc-ink)}.tc-setup .tc-chip{align-self:flex-start}'
+    // Host pages style bare p, li, input and textarea (dark pages, some with !important); the light bubble must keep its own colors.
+    + '.tc .tc-text p,.tc .tc-text li{color:inherit}.tc .tc-box textarea{color:var(--tc-ink)!important}.tc .tc-setup p{color:var(--tc-muted)}.tc .tc-setup p.err{color:var(--tc-err)}'
+    + '.tc .tc-setup input,.tc .tc-setup textarea{background:var(--tc-input)!important;color:var(--tc-ink)!important;border-color:var(--tc-line)!important}'
     + '@media (prefers-reduced-motion:reduce){.tc-caret,.tc-dots span,.tc-st.run span,.tc-vbars span{animation:none!important}.tc-st.run span{color:var(--tc-muted);background:none}.tc-box{transition:none}}';
   document.head.appendChild(css);
 
@@ -133,7 +140,7 @@
   function store(msgs, key) {
     try {
       var keep = msgs.filter(function (m) { return m.role === 'user' || m.role === 'assistant'; }).slice(-MAX_KEEP).map(function (m) {
-        return { role: m.role, content: PHI_RE.test(String(m.content || '')) ? '[removed — No PHI]' : String(m.content || '').slice(0, 9000), files: m.files, links: m.links, suggestions: m.suggestions, sources: m.sources, vote: m.vote };
+        return { role: m.role, content: PHI_RE.test(String(m.content || '')) ? '[removed — No PHI]' : String(m.content || '').slice(0, 9000), files: m.files, links: m.links, suggestions: m.suggestions, sources: m.sources, setup: m.setup, vote: m.vote };
       });
       if (!keep.length) { localStorage.removeItem(key || KEY); sessionStorage.removeItem(key || KEY); return; }
       localStorage.setItem(key || KEY, JSON.stringify({ v: 2, at: Date.now(), msgs: keep }));
@@ -168,6 +175,7 @@
     while ((m = re.exec(s))) {
       var before = s.charAt(m.index - 1);
       if ((m[6] || m[7]) && /[\w.@\/-]/.test(before)) continue; // part of a longer word or address
+      if (m[6] && (/\/s$/i.test(m[6]) || /^\/[<\[{]/.test(s.slice(re.lastIndex)))) continue; // an example address such as tello.live/s/<your id>
       if (m.index > last) parent.appendChild(document.createTextNode(s.slice(last, m.index)));
       last = re.lastIndex;
       if (m[1]) parent.appendChild(h('code', null, m[1].slice(1, -1)));
@@ -376,6 +384,58 @@
       }
       return bar;
     }
+    /* ───────── setup card: the model only fills it in. The owner's tap on Create my Tello makes the Tello,
+       and the email typed here goes to /api/public/bots only, not into the chat or to the model. ───────── */
+    var drafts = {}; // what the owner typed on the card, kept across re-renders, never stored
+    function lastSetupIndex() { for (var i = msgs.length - 1; i >= 0; i--) if (msgs[i].setup) return i; return -1; }
+    function typedEmail() {
+      for (var i = msgs.length - 1; i >= 0; i--) { var f = msgs[i].role === 'user' && /[^\s@<>(),;:]+@[^\s@<>(),;:]+\.[A-Za-z]{2,}/.exec(msgs[i].content); if (f) return f[0]; }
+      return '';
+    }
+    function para(text, cls) { return h('p', cls, text); }
+    function setupNode(m) {
+      var s = m.setup, box = h('form', 'tc-setup'); box.noValidate = true; box.setAttribute('aria-label', 'Set up your Tello');
+      if (s.done) {
+        var ok = h('strong', null, 'Your Tello is ready.'); box.appendChild(ok);
+        var chatLine = para('Chat link: '); link(chatLine, s.done.chat_url, s.done.chat_url, true); box.appendChild(chatLine);
+        var cp = h('button', 'tc-chip', 'Copy chat link'); cp.type = 'button'; cp.addEventListener('click', function () { copyText(s.done.chat_url).then(function () { cp.textContent = 'Copied'; }); }); box.appendChild(cp);
+        var manage = drafts.manage;
+        if (s.done.emailed) box.appendChild(para('Your private manage link was emailed to you. It works like a password. Check spam if you do not see it.'));
+        else if (manage) { var ml = para('The email did not go through. Save this private link now; it works like a password: '); link(ml, 'Manage my Tello', manage, true); box.appendChild(ml); }
+        else { var rl = para('The email with your private link did not go through. '); link(rl, 'Send it again', '/business#mylink'); box.appendChild(rl); }
+        if (s.done.note) box.appendChild(para(s.done.note));
+        return box;
+      }
+      function field(label, el, key, value, max) {
+        var l = h('label', null, label); el.maxLength = max; el.value = drafts[key] != null ? drafts[key] : value;
+        el.addEventListener('input', function () { drafts[key] = el.value; }); l.appendChild(el); box.appendChild(l); return el;
+      }
+      var name = field('Business name', h('input'), 'business', s.business, 80);
+      var site = s.site_url ? field('Website', h('input'), 'site', s.site_url, 300) : null;
+      var about = h('textarea'); about.rows = s.site_url ? 2 : 5; field(s.site_url ? 'Anything else Tello should know (optional)' : 'What customers should know', about, 'about', s.about, 1200);
+      var email = h('input'); email.type = 'email'; email.autocomplete = 'email'; field('Your email (leads and your private link go here)', email, 'email', typedEmail(), 200);
+      var terms = para('Free, no card. By tapping Create my Tello you agree to the '); link(terms, 'Terms of Use', '/terms', true); terms.appendChild(document.createTextNode(' and ')); link(terms, 'Privacy Policy', '/privacy', true); terms.appendChild(document.createTextNode('.')); box.appendChild(terms);
+      var err = para('', 'err'); err.setAttribute('role', 'alert'); box.appendChild(err);
+      var go = h('button', 'tc-chip primary', drafts.sending ? 'Creating...' : 'Create my Tello'); go.type = 'submit'; go.disabled = !!drafts.sending; box.appendChild(go);
+      box.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var d = { business: name.value.trim(), site_url: site ? site.value.trim() : '', about: about.value.trim(), email: email.value.trim() };
+        if (drafts.sending) return;
+        if (!d.business) { err.textContent = 'Please enter your business name.'; return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { err.textContent = 'Please enter a valid email. Your private link is sent there.'; email.focus(); return; }
+        err.textContent = ''; drafts.sending = true; go.disabled = true; go.textContent = 'Creating...';
+        function failed(t) { drafts.sending = false; go.disabled = false; go.textContent = 'Create my Tello'; err.textContent = t; if (!box.isConnected) render(); }
+        fetch('/api/public/bots', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
+            if (!r.ok || !j.chat_url) { failed(j.error || 'Something went wrong. Please try again.'); return; }
+            drafts = { manage: j.email_sent ? null : j.manage_url }; // the private link is never saved on the device
+            s.done = { chat_url: j.chat_url, emailed: !!j.email_sent, note: j.read_note ? 'I could not read your website, so open your manage page and type what customers should know.' : '' };
+            store(msgs, skey); render(); toEnd(true); sr.textContent = 'Your Tello is ready.';
+          }); })
+          .catch(function () { failed('Could not reach the server. Please try again.'); });
+      });
+      return box;
+    }
     function aiNode(m, i) {
       var d = h('div', 'tc-ai'), t = h('div', 'tc-text'); markdown(t, m.content, m.sources); d.appendChild(t);
       if (m.sources && m.sources.length) {
@@ -388,6 +448,7 @@
         m.links.forEach(function (l) { var href = safeHref(l.href); if (!href) return; var label = l.label; if (href === '/builder') { var bf = briefFrom(m.content); if (bf) { href = '/builder#brief=' + encodeURIComponent(bf); label = 'Build this in the builder'; } } var a = h('a', 'tc-act', label); a.href = href; if (/^https?:\/\/(?!(www\.)?tello\.live)/i.test(href)) { a.target = '_blank'; a.rel = 'noopener'; } acts.appendChild(a); });
         d.appendChild(acts);
       }
+      if (m.setup && i === lastSetupIndex()) d.appendChild(setupNode(m));
       d.appendChild(tools(m, i));
       return d;
     }
@@ -429,6 +490,7 @@
       var hist = msgs.filter(function (m) { return m.role === 'user' || m.role === 'assistant'; }).slice(-MAX_KEEP).map(function (m) {
         var c = m.content;
         if (m.files && m.files.length) c += '\n' + m.files.map(function (f) { return '[' + (f.kind === 'pdf' ? 'PDF' : 'photo') + ': ' + f.name + ']'; }).join(' ');
+        if (m.setup) c += m.setup.done ? '\n[The owner created their Tello. Chat link: ' + m.setup.done.chat_url + ']' : '\n[Setup card shown. Not created yet.]';
         return { role: m.role, content: c };
       });
       return { messages: hist, attachments: lastFiles.map(function (f) { return { name: f.name, data: f.data }; }), stream: true };
@@ -464,8 +526,10 @@
       function finish(d) {
         if (done) return; done = true; if (frame) { (window.cancelAnimationFrame || clearTimeout)(frame); frame = 0; }
         var m = { role: 'assistant', content: text.trim() || '…', links: d.links || [], suggestions: d.suggestions || [], sources: d.sources || [] };
+        if (d.setup) { m.setup = d.setup; drafts = {}; }
+        var stick = near();
         if (d.capabilities) applyCaps(d.capabilities);
-        msgs.push(m); store(msgs, skey); ctrl = null; setBusy(false); render(); toEnd(false);
+        msgs.push(m); store(msgs, skey); ctrl = null; setBusy(false); render(); toEnd(stick);
         sr.textContent = 'Tello: ' + m.content.slice(0, 400);
         var speakIt = wantsVoice();
         if (sp) sp.end(m.content);
@@ -621,7 +685,7 @@
 
     function reset() {
       stop(); if (vm) vm.close(); if (window.ECTelloTalk) ECTelloTalk.stop();
-      msgs = []; pending = []; lastFiles = []; store(msgs, skey); paintFiles(); fileMsg.textContent = ''; setBusy(false); render(); state('idle'); ta.value = ''; fit();
+      msgs = []; pending = []; lastFiles = []; drafts = {}; store(msgs, skey); paintFiles(); fileMsg.textContent = ''; setBusy(false); render(); state('idle'); ta.value = ''; fit();
     }
 
     renderStarters(); render(); fit();
