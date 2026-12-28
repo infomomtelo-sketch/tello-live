@@ -158,8 +158,9 @@
     var gMsgs = [];
     // Booking requests: open days and hours, and the requests still ahead. Answering happens on each request's own page.
     function bookingCard(d) {
-      var bk = d.booking, s = bk.settings, c = el('section', 'card'); c.id = 'booking'; c.appendChild(el('h2', '', 'Booking requests'));
-      c.appendChild(el('p', 'small-note', 'Free. Customers pick an open time in your chat and leave a name and email. You get an email and confirm, suggest another time or decline. Nothing is booked until you answer. This does not read your calendar.'));
+      var bk = d.booking, s = bk.settings, c = el('section', 'card'); c.id = 'booking'; c.appendChild(el('h2', '', d.green_on ? 'Booking requests' : 'Yellow Tello: Booking requests'));
+      if (d.green_on) c.appendChild(el('p', 'small-note', 'Included in your Green Tello.'));
+      c.appendChild(el('p', 'small-note', (d.green_on ? '' : 'Free for now. ') + 'Customers pick an open time in your chat and leave a name and email. You get an email and confirm, suggest another time or decline. Nothing is booked until you answer. This does not read your calendar.'));
       bk.items.forEach(function (i) {
         var x = el('div', 'lead'); x.appendChild(el('b', '', i.when)); x.appendChild(el('small', '', i.name + ' - ' + i.email + ' - ' + (i.status === 'requested' ? 'waiting for you' : i.status === 'suggested' ? 'waiting for the customer' : 'confirmed')));
         if (i.note) x.appendChild(el('small', '', i.note));
