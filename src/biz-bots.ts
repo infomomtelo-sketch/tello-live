@@ -130,6 +130,11 @@ async function buildToday(env: BotEnv, bot: Bot, pro: Pro) {
   return { items, email_failures: emailFailures, speech: `Here is today for ${bot.business}. ` + items.join(" "), open };
 }
 
+/** The same briefing the manage page shows, for the connector (connector.ts). */
+export async function buildOwnerBriefing(env: { DB: D1Database }, bot: { id: string }): Promise<{ items: string[] }> {
+  return buildToday(env as BotEnv, bot as Bot, await loadPro(env as BotEnv, bot.id));
+}
+
 function parseAi(out: unknown): any {
   const raw = (out as any)?.response ?? (out as any)?.result?.response ?? "";
   const text = typeof raw === "string" ? raw : JSON.stringify(raw);
