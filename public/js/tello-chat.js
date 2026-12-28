@@ -465,6 +465,11 @@
       if (last && last.role === 'assistant' && last.suggestions && last.suggestions.length && !busy) {
         var sg = h('div', 'tc-sugg'); last.suggestions.forEach(function (q) { sg.appendChild(chip(q)); }); log.appendChild(sg);
       }
+      // A host page can add its own button under the newest reply (the business chat's "Book a time").
+      if (opts.replyAction && last && last.role === 'assistant' && !busy) {
+        var asked = msgs.length > 1 ? msgs[msgs.length - 2].content : '', act = opts.replyAction(String(asked), String(last.content));
+        if (act) log.appendChild(act);
+      }
       if (opts.onChatting) opts.onChatting(msgs.length > 0);
     }
 

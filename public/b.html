@@ -27,6 +27,21 @@
     #chat { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: .8rem .8rem .5rem; position: relative; }
     #chat .tc-log { flex: 1; min-height: 0; overflow-y: auto; padding: .1rem .1rem .8rem; display: flex !important; }
     .paused { margin: auto; max-width: 22rem; text-align: center; color: #5d636a; }
+    .hbtn.book { background: #16181b; border-color: #16181b; color: #fff; }
+    .hbtn.book:hover { background: #2b2f34; }
+    .inline-book { align-self: flex-start; margin: .2rem 0 .6rem; flex: none; }
+    .bk { position: absolute; inset: 0; z-index: 5; overflow-y: auto; background: #faf8f4; padding: 1rem; }
+    .bk form, .bk > div { max-width: 26rem; margin: 0 auto; }
+    .bk h2 { font-size: 1.1rem; margin-bottom: .2rem; }
+    .bk label { display: block; font-size: .82rem; font-weight: 600; margin-top: .45rem; }
+    .bk input, .bk select { width: 100%; margin-top: .15rem; font: 16px Inter, system-ui, sans-serif; color: #16181b; background: #fff; border: 1px solid #d5cfc3; border-radius: 10px; padding: .6rem .7rem; min-height: 44px; }
+    .bk .note { color: #5d636a; font-size: .78rem; margin-top: .4rem; }
+    .bk .bad { color: #a1260d; font-size: .85rem; margin-top: .3rem; }
+    .bk .bad:empty { display: none; }
+    .bk .acts { display: flex; gap: .5rem; margin-top: .4rem; }
+    .bk .acts .hbtn { flex: 1; }
+    .hp { position: absolute; left: -9999px; }
+    @media (max-width: 420px) { #book .more { display: none; } }
     .foot { flex: none; text-align: center; font-size: .72rem; color: #5d636a; padding: 0 .9rem .6rem; padding-bottom: max(.6rem, env(safe-area-inset-bottom)); }
     .foot .from { display: block; font-size: .8rem; font-weight: 600; color: #16181b; margin-bottom: .1rem; }
     .foot a { color: #7a5800; }
@@ -37,6 +52,7 @@
     <span class="orb" id="orb"><img src="/brand/tello-mark-static.svg" alt="" width="34" height="34" /></span>
     <div class="title"><b id="biz">Chat with us</b><span class="status" id="status" aria-live="polite">Tello · AI assistant</span></div>
     <button type="button" class="hbtn" id="new" hidden>New chat</button>
+    <button type="button" class="hbtn book" id="book" aria-label="Book a time" hidden>Book<span class="more"> a time</span></button>
     <button type="button" class="hx" id="close" aria-label="Close chat" hidden>&times;</button>
   </div>
   <main id="chat"><p class="paused" id="loading">Loading...</p></main>
@@ -74,8 +90,14 @@
       var starters = (b.suggestions || []).filter(function (s) { return s && s.length <= 60; }).slice(0, 3);
       if (!starters.length) starters = (b.starters || []).filter(function (s) { return s && s.length <= 60; }).slice(0, 3);
       if (!starters.length) starters = ['What do you offer?', 'How do I get started?'];
+      var bookBtn = document.getElementById('book');
+      if (b.booking) { bookBtn.hidden = false; bookBtn.addEventListener('click', openBooking); }
       chat = TelloChat.mount(root, {
         mode: 'bubble', starters: starters, firstPrimary: true,
+        replyAction: !b.booking ? null : function (asked, reply) {
+          if (!/\b(book(ing)?|appointment|schedule|reserv(e|ation))\b/i.test(asked) && reply.indexOf('Book a time') < 0) return null;
+          var x = document.createElement('button'); x.type = 'button'; x.className = 'hbtn book inline-book'; x.textContent = 'Book a time'; x.addEventListener('click', openBooking); return x;
+        },
         greeting: b.greeting || 'Hi! How can I help?',
         chatUrl: '/api/public/bots/' + id + '/chat', storageKey: 'tello_bot_' + id,
         allowHost: site ? site.hostname : '', feedback: false, config: false,
@@ -88,6 +110,44 @@
       newBtn.addEventListener('click', function () { chat.reset(); chat.focus(); });
       if (!embed && !(window.matchMedia && matchMedia('(pointer: coarse)').matches)) chat.focus();
     }).catch(function () { say('I could not load this chat. Please try again later.'); });
+    // Booking request: pick an open day and time, leave a name and email. The business answers by email.
+    function node(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    function openBooking() {
+      if (root.querySelector('.bk')) return;
+      var panel = node('div', 'bk'), box = node('div'); panel.appendChild(box); root.appendChild(panel);
+      function done() { panel.remove(); if (chat) chat.focus(); }
+      function closer(label) { var x = node('button', 'hbtn', label); x.type = 'button'; x.addEventListener('click', done); return x; }
+      function only(text) { box.textContent = ''; box.appendChild(node('p', '', text)); var a = node('div', 'acts'); a.appendChild(closer('Back to chat')); box.appendChild(a); }
+      box.appendChild(node('p', '', 'Loading open times...'));
+      fetch('/api/public/bots/' + id + '/slots').then(function (r) { return r.json(); }).then(function (s) {
+        if (!s.days || !s.days.length) { only(s.error || 'No open times in the next two weeks. Ask in the chat and the business can get back to you.'); return; }
+        var f = node('form'); box.textContent = ''; box.appendChild(f);
+        f.appendChild(node('h2', '', 'Book a time'));
+        f.appendChild(node('p', 'note', 'Times are in ' + s.zone + '.'));
+        function field(label, el) { var l = node('label', '', label); l.appendChild(el); f.appendChild(l); return el; }
+        var day = field('Day', node('select')), time = field('Time', node('select'));
+        s.days.forEach(function (d, i) { var o = node('option', '', d.label); o.value = i; day.appendChild(o); });
+        function times() { time.textContent = ''; s.days[day.value].times.forEach(function (t) { var o = node('option', '', t.label); o.value = t.value; time.appendChild(o); }); }
+        day.addEventListener('change', times); times();
+        var name = field('Your name', node('input')); name.required = true; name.maxLength = 60; name.autocomplete = 'name';
+        var email = field('Email', node('input')); email.type = 'email'; email.required = true; email.maxLength = 120; email.autocomplete = 'email';
+        var what = field('What is it for? (optional)', node('input')); what.maxLength = 300;
+        var trap = node('input', 'hp'); trap.tabIndex = -1; trap.autocomplete = 'off'; trap.setAttribute('aria-hidden', 'true'); f.appendChild(trap);
+        f.appendChild(node('p', 'note', 'Your details go to the business so it can answer by email. No health details, please.'));
+        var bad = node('p', 'bad', ''); bad.setAttribute('role', 'alert'); f.appendChild(bad);
+        var acts = node('div', 'acts'), go = node('button', 'hbtn book', 'Send request'); go.type = 'submit'; acts.appendChild(closer('Cancel')); acts.appendChild(go); f.appendChild(acts);
+        f.addEventListener('submit', function (e) {
+          e.preventDefault(); go.disabled = true; bad.textContent = '';
+          fetch('/api/public/bots/' + id + '/book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slot: time.value, name: name.value, email: email.value, note: what.value, website: trap.value }) })
+            .then(function (r) { return r.json().then(function (j) {
+              if (r.ok) { only('Request sent for ' + (j.when || 'your time') + '. It is not booked yet. You will get an email when the business answers.'); return; }
+              if (j.retry) { panel.remove(); openBooking(); return; }
+              bad.textContent = j.error || 'Something went wrong. Please try again.'; go.disabled = false;
+            }); })
+            .catch(function () { bad.textContent = 'Could not reach the server. Please try again.'; go.disabled = false; });
+        });
+      }).catch(function () { only('Could not load the open times. Please try again later.'); });
+    }
     // The snippet tells the panel when it opens, so the cursor lands in the message box.
     window.addEventListener('message', function (e) { if (e.data && e.data.tello === 'opened' && chat && !(window.matchMedia && matchMedia('(pointer: coarse)').matches)) chat.focus(); });
   })();

@@ -14,6 +14,7 @@ import { FILE_RE, IMAGE_RE, MAX_FILES, MAX_FILE_BYTES, finishPage, sanitizeCss, 
 import { logEmail, recentEmailFailures } from "./email-log";
 import { PHI_REFUSAL, looksLikePhi, scrubPhiText } from "./no-phi";
 import { nameFrom } from "./contact";
+import { BOOKING_PROMPT, bookingOn, bookingSummary, ensureBookingTables, handleBook, handleBookingPage, handleSlots, saveBookingSettings } from "./booking";
 
 type Notify = (to: string, subject: string, html: string, text: string, replyTo?: string) => Promise<boolean>;
 /** Sends an owner-facing email and logs the outcome; failures surface on the manage page Today briefing. */
@@ -343,6 +344,9 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
 
   if (!p.startsWith("/api/public/bots") && !p.startsWith("/api/biz/")) return null;
 
+  const booking = await handleBookingPage(request, env, url, allow, notify);
+  if (booking) return booking;
+
   // Create a bot.
   if (p === "/api/public/bots" && request.method === "POST") {
     if (!(await allow())) return json({ error: "Too many requests. Please wait a minute and try again." }, 429);
@@ -400,11 +404,18 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
     return json(sent);
   }
 
-  const pub = p.match(/^\/api\/public\/bots\/([a-f0-9]{10})\/(info|chat|message)$/);
+  const pub = p.match(/^\/api\/public\/bots\/([a-f0-9]{10})\/(info|chat|message|slots|book)$/);
   if (pub) {
     const bot = await loadById(env, pub[1]);
     if (!bot) return json({ error: "This assistant was not found." }, 404);
-    if (pub[2] === "info" && request.method === "GET") return json(publicBot(bot, await loadPro(env, bot.id), await uploadsOn(env, bot.id)));
+    if (pub[2] === "info" && request.method === "GET") return json({ ...publicBot(bot, await loadPro(env, bot.id), await uploadsOn(env, bot.id)), booking: await bookingOn(env, bot.id) });
+    if (pub[2] === "slots" && request.method === "GET") return handleSlots(env, bot.id);
+    if (pub[2] === "book" && request.method === "POST") {
+      if (!(await allow())) return json({ error: "Too many requests. Please wait a minute and try again." }, 429);
+      const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+      if (clean(body.website, 100)) return json({ success: true }); // spam trap
+      return handleBook(env, bot, body, notify);
+    }
     if (pub[2] === "message" && request.method === "POST") {
       if (!(await allow())) return json({ error: "Too many messages. Please wait a minute." }, 429);
       if (!botActive(bot) || !proOn(bot, await loadPro(env, bot.id))) return json({ error: "Messaging is not available for this business right now." }, 403);
@@ -470,7 +481,7 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
         }
         return json({ reply: "We've had a lot of messages today. Please contact the business directly and they'll help you." });
       }
-      const system = CHAT_SYSTEM(bot);
+      const system = CHAT_SYSTEM(bot) + ((await bookingOn(env, bot.id)) ? BOOKING_PROMPT : "");
       // The free Workers AI model, used when Claude is off or over its daily budget, so the chat never goes down.
       const free = async (): Promise<string> => {
         if (!env.AI) return "";
@@ -538,7 +549,7 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
       const leads = (await env.DB.prepare("SELECT l.id, l.name, l.contact, l.message, l.created_at, (SELECT f.id FROM biz_files f WHERE f.lead_id = l.id LIMIT 1) AS file_id FROM biz_leads l WHERE l.bot_id = ? ORDER BY l.id DESC LIMIT 50").bind(bot.id).all()).results;
       let unanswered: unknown[] = [];
       try { await ensureBuilderTables(env.DB); unanswered = (await env.DB.prepare("SELECT id, question, created_at FROM biz_unanswered WHERE bot_id = ? ORDER BY id DESC LIMIT 20").bind(bot.id).all()).results; } catch { /* list is best effort */ }
-      return json({ ...manageView(bot, leads, await loadPro(env, bot.id), await uploadsOn(env, bot.id)), site: await siteState(env.DB, bot.id), unanswered, billing_on: billingEnabled(env), used_today: await usedToday(env, bot.id),
+      return json({ ...manageView(bot, leads, await loadPro(env, bot.id), await uploadsOn(env, bot.id)), site: await siteState(env.DB, bot.id), booking: await bookingSummary(env, bot.id).catch(() => null), unanswered, billing_on: billingEnabled(env), used_today: await usedToday(env, bot.id),
         email_failures: await recentEmailFailures(env.DB, bot.id), });
     }
     if (sub === "" && request.method === "PUT") {
@@ -551,6 +562,7 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
       }
       return json({ success: true });
     }
+    if (sub === "/booking" && request.method === "PUT") return saveBookingSettings(env, bot.id, body);
     if (sub === "/today" && request.method === "GET") return json(await buildToday(env, bot, await loadPro(env, bot.id)));
     // One-click switch for the morning briefing email (the link in the email's footer). A row in biz_usage marks "off"; no schema change.
     if (sub === "/briefing" && request.method === "GET") {
@@ -659,6 +671,7 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
       if (clean(body.confirm, 80).toLowerCase() !== bot.business.trim().toLowerCase()) return json({ error: "Type your business name exactly to delete." }, 400);
       if (GOOD.includes(bot.status)) return json({ error: "Cancel your paid plan first, then delete. Your chat and website stay yours either way." }, 400);
       await ensureBuilderTables(env.DB);
+      await ensureBookingTables(env.DB);
       try {
         const files = (await env.DB.prepare("SELECT r2_key FROM biz_files WHERE bot_id = ?").bind(bot.id).all<{ r2_key: string }>()).results;
         if (env.PHOTOS) for (const f of files) await env.PHOTOS.delete(f.r2_key).catch(() => {});
@@ -666,7 +679,7 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
       for (const sql of [
         "DELETE FROM biz_lead_done WHERE bot_id = ?", "DELETE FROM biz_files WHERE bot_id = ?", "DELETE FROM biz_leads WHERE bot_id = ?",
         "DELETE FROM biz_usage WHERE bot_id = ?", "DELETE FROM biz_pro WHERE bot_id = ?", "DELETE FROM biz_settings WHERE bot_id = ?",
-        "DELETE FROM biz_sites WHERE bot_id = ?", "DELETE FROM biz_unanswered WHERE bot_id = ?", "DELETE FROM biz_email_log WHERE bot_id = ?",
+        "DELETE FROM biz_sites WHERE bot_id = ?", "DELETE FROM biz_bookings WHERE bot_id = ?", "DELETE FROM biz_booking_settings WHERE bot_id = ?", "DELETE FROM biz_unanswered WHERE bot_id = ?", "DELETE FROM biz_email_log WHERE bot_id = ?",
       ]) { try { await env.DB.prepare(sql).bind(bot.id).run(); } catch (err) { console.error("[biz-bots delete]", sql, err instanceof Error ? err.message : err); } }
       for (const k of ["yellow:" + bot.id, "review_url:" + bot.id]) { try { await env.DB.prepare("DELETE FROM app_settings WHERE key = ?").bind(k).run(); } catch { /* best effort */ } }
       await env.DB.prepare("DELETE FROM biz_bots WHERE id = ?").bind(bot.id).run();
