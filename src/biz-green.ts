@@ -3,6 +3,7 @@
 // Nothing runs until the owner taps Confirm, and every id is checked against that owner's own leads again on Confirm.
 import { claudeReply, type HubEnv } from "./tello-hub";
 import { logEmail } from "./email-log";
+import { emailOf } from "./contact";
 import { looksLikePhi, scrubPhiText, PHI_REFUSAL } from "./no-phi";
 
 interface GreenBot { id: string; business: string; facts: string; owner_email: string; status: string }
@@ -19,7 +20,6 @@ const one = (s: unknown, max: number) => String(s ?? "").replace(/[\u0000-\u001f
 const lines = (s: unknown, max: number) => String(s ?? "").replace(/\r/g, "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").split("\n").map((l) => l.trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const noEmoji = (s: string) => s.replace(/\p{Extended_Pictographic}️?/gu, "");
-const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 
 interface LeadRow { id: number; name: string; contact: string; message: string; created_at: string }
 async function openLeads(env: GreenEnv, botId: string): Promise<LeadRow[]> {
@@ -38,7 +38,7 @@ function system(bot: GreenBot, leads: LeadRow[]): string {
 Rules: use only the business notes and the leads below. Never invent customers, messages, prices or facts. Do not give legal, tax, medical or payment-card advice, and No PHI: staff and business information only; never ask for, accept, repeat, or store resident names, medical details, medications, diagnoses, care records, card numbers, or passwords. If the owner shares health details about a person, stop them plainly, do not repeat the details, and redirect to the process question without details. Write plain text, short and friendly, no markdown, no emojis. Replies you draft for customers are written in the owner's voice and signed with the business name.
 Actions: when the owner wants something done, propose exactly one action by ending your reply with one line: <action>{json}</action>. Say in your reply what you propose and that nothing happens until they tap Confirm. Use only these actions, with ids from the list:
 {"type":"lead_done","id":12} marks a lead as handled.
-{"type":"email_lead","id":12,"subject":"...","body":"..."} emails that lead (only when their contact is an email address). The body is the full message, 120 words or fewer.
+{"type":"email_lead","id":12,"subject":"...","body":"..."} emails that lead (only when their contact includes an email address). The body is the full message, 120 words or fewer.
 {"type":"add_note","text":"..."} adds one line to the business notes the website chat answers from.
 If no action is needed, add no action line.
 
@@ -59,7 +59,7 @@ async function check(env: GreenEnv, bot: GreenBot, a: any): Promise<Action | nul
   if (a.type === "email_lead") {
     const l = await ownLead(env, bot.id, a.id);
     const subject = noEmoji(one(a.subject, 120)), body = noEmoji(lines(a.body, 1500));
-    if (!l || !EMAIL.test(l.contact.trim()) || !subject || body.length < 5) return null;
+    if (!l || !emailOf(l.contact) || !subject || body.length < 5) return null;
     return { type: "email_lead", id: l.id, subject, body, label: `Email ${l.name || l.contact}` };
   }
   if (a.type === "add_note") {
@@ -116,12 +116,12 @@ export async function handleGreen(env: GreenEnv, bot: GreenBot, sub: string, bod
   const used = (await env.DB.prepare("SELECT n FROM biz_usage WHERE bot_id = ? AND day = ?").bind(bot.id, day).first<{ n: number }>())?.n ?? 0;
   if (used >= EMAILS_PER_DAY) return json({ error: `You can send ${EMAILS_PER_DAY} emails a day from Tello. Try again tomorrow.` }, 429);
   const foot = `Sent by Tello for ${bot.business}. Reply to this email to reach ${bot.business}.`;
-  const okMail = await notify(lead.contact.trim(), action.subject, `${action.body.split("\n").map((p) => `<p>${esc(p) || "&nbsp;"}</p>`).join("")}<p style="color:#666;font-size:12px">${esc(foot)}</p>`, `${action.body}\n\n--\n${foot}`, bot.owner_email);
+  const okMail = await notify(emailOf(lead.contact), action.subject, `${action.body.split("\n").map((p) => `<p>${esc(p) || "&nbsp;"}</p>`).join("")}<p style="color:#666;font-size:12px">${esc(foot)}</p>`, `${action.body}\n\n--\n${foot}`, bot.owner_email);
   await logEmail(env.DB, bot.id, "reply-to-lead", !!okMail);
   if (!okMail) return json({ error: "That email did not go through. Nothing was sent and the lead is still waiting. Please try again." }, 502);
   await env.DB.prepare("INSERT INTO biz_usage (bot_id, day, n) VALUES (?, ?, 1) ON CONFLICT(bot_id, day) DO UPDATE SET n = n + 1").bind(bot.id, day).run();
   await env.DB.prepare("INSERT OR IGNORE INTO biz_lead_done (lead_id, bot_id, done_at) VALUES (?, ?, ?)").bind(lead.id, bot.id, now.toISOString()).run();
-  return json({ success: true, message: `Sent to ${lead.contact.trim()} and marked as done.` });
+  return json({ success: true, message: `Sent to ${emailOf(lead.contact)} and marked as done.` });
 }
 
 /** Morning briefing email for every Tello owner, free chat and Green Tello alike: who is still waiting for a reply. Sent once a day, only when someone is waiting. No AI cost. */
