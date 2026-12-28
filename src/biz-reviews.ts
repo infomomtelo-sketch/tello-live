@@ -6,6 +6,7 @@ import { claudeReply, type HubEnv } from "./tello-hub";
 interface ReviewBot { id: string; business: string; owner_email: string }
 interface ReviewEnv { DB: D1Database }
 import { logEmail } from "./email-log";
+import { emailOf } from "./contact";
 type Notify = (to: string, subject: string, html: string, text: string, replyTo?: string) => Promise<boolean>;
 
 const EMAILS_PER_DAY = 10, ADD_MAX = 50, PAST_NOTE = "Past customer added by the owner for a review request.";
@@ -29,13 +30,13 @@ export const defaultAsk = (business: string, first: string) =>
 interface DoneLead { id: number; name: string; contact: string; message: string; done_at: string; asked: number }
 async function doneLeads(env: ReviewEnv, botId: string): Promise<DoneLead[]> {
   const rows = (await env.DB.prepare("SELECT l.id, l.name, l.contact, l.message, d.done_at, (SELECT COUNT(*) FROM biz_usage u WHERE u.bot_id = l.bot_id AND u.day = 'rev-' || l.id) AS asked FROM biz_leads l JOIN biz_lead_done d ON d.lead_id = l.id WHERE l.bot_id = ? ORDER BY d.done_at DESC LIMIT 200").bind(botId).all<DoneLead>()).results || [];
-  return rows.filter((l) => EMAIL.test((l.contact || "").trim()));
+  return rows.filter((l) => emailOf(l.contact));
 }
 
 export async function handleReviews(env: ReviewEnv, bot: ReviewBot, sub: string, method: string, body: Record<string, unknown>, notify?: Notify): Promise<Response | null> {
   if (sub === "/reviews" && method === "GET") {
     const link = (await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(linkKey(bot.id)).first<{ value: string }>())?.value || "";
-    const leads = (await doneLeads(env, bot.id)).map((l) => ({ id: l.id, name: l.name, contact: l.contact.trim(), message: one(l.message, 160), done_at: l.done_at, asked: l.asked > 0 }));
+    const leads = (await doneLeads(env, bot.id)).map((l) => ({ id: l.id, name: l.name, contact: emailOf(l.contact), message: one(l.message, 160), done_at: l.done_at, asked: l.asked > 0 }));
     return json({ business: bot.business, link, leads, ask_text: defaultAsk(bot.business, "{first name}") });
   }
 
@@ -50,7 +51,7 @@ export async function handleReviews(env: ReviewEnv, bot: ReviewBot, sub: string,
   if (sub === "/reviews-add" && method === "POST") {
     const rows = String(body.list ?? "").replace(/\r/g, "").split("\n").slice(0, ADD_MAX + 1);
     if (rows.length > ADD_MAX) return json({ error: `Add up to ${ADD_MAX} customers at a time.` }, 400);
-    const now = new Date().toISOString(), seen = new Set((await doneLeads(env, bot.id)).map((l) => l.contact.trim().toLowerCase()));
+    const now = new Date().toISOString(), seen = new Set((await doneLeads(env, bot.id)).map((l) => emailOf(l.contact).toLowerCase()));
     let added = 0, skipped = 0;
     for (const row of rows) {
       const email = (row.match(/[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+/) || [""])[0].toLowerCase();
@@ -75,7 +76,7 @@ export async function handleReviews(env: ReviewEnv, bot: ReviewBot, sub: string,
       const msg = text.replace(/\{first name\}/g, firstName(lead.name));
       const foot = `Sent by Tello for ${bot.business}. Reply to this email to reach ${bot.business}.`;
       const html = `${msg.split("\n").map((p) => `<p>${esc(p) || "&nbsp;"}</p>`).join("")}<p><a href="${esc(link)}" style="display:inline-block;background:#123a30;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:700">Leave a review</a></p><p style="color:#666;font-size:12px">${esc(foot)}</p>`;
-      const okRev = await notify(lead.contact.trim(), `How did we do? A quick review for ${bot.business}`, html, `${msg}\n\nLeave a review: ${link}\n\n--\n${foot}`, bot.owner_email);
+      const okRev = await notify(emailOf(lead.contact), `How did we do? A quick review for ${bot.business}`, html, `${msg}\n\nLeave a review: ${link}\n\n--\n${foot}`, bot.owner_email);
       await logEmail(env.DB, bot.id, "review-ask", !!okRev);
       if (!okRev) return false;
       await env.DB.prepare("INSERT INTO biz_usage (bot_id, day, n) VALUES (?, ?, 1) ON CONFLICT(bot_id, day) DO UPDATE SET n = n + 1").bind(bot.id, day).run();
@@ -91,7 +92,7 @@ export async function handleReviews(env: ReviewEnv, bot: ReviewBot, sub: string,
       if (lead.asked) return json({ error: "This customer was already asked for a review." }, 409);
       if (used >= EMAILS_PER_DAY) return json({ error: full }, 429);
       if (!(await send(lead))) return json({ error: "That email did not go through. Nothing was sent. Please try again." }, 502);
-      return json({ success: true, message: `Review request sent to ${lead.contact.trim()}.` });
+      return json({ success: true, message: `Review request sent to ${emailOf(lead.contact)}.` });
     }
 
     // Everyone not asked yet, oldest finished first so a new owner's whole list goes out over a few days.

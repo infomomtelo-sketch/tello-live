@@ -14,6 +14,7 @@ import { ensureBuilderTables, renderSite, siteState, saveBuilderSite } from "./b
 import { FILE_RE, IMAGE_RE, MAX_FILES, MAX_FILE_BYTES, finishPage, sanitizeCss, sanitizeHtml } from "./site-sanitize";
 import { logEmail, recentEmailFailures } from "./email-log";
 import { PHI_REFUSAL, looksLikePhi, scrubPhiText } from "./no-phi";
+import { nameFrom } from "./contact";
 
 type Notify = (to: string, subject: string, html: string, text: string, replyTo?: string) => Promise<boolean>;
 /** Sends an owner-facing email and logs the outcome; failures surface on the manage page Today briefing. */
@@ -224,7 +225,6 @@ async function usedToday(env: BotEnv, id: string): Promise<number> {
 async function saveLead(env: BotEnv, bot: Bot, msgs: Msg[], notify?: Notify): Promise<void> {
   // Scan every customer message, not only the last: contact details often come before the final question.
   const mine = msgs.filter((m) => m.role === "user").map((m) => m.content);
-  const last = mine[mine.length - 1] || "";
   const all = mine.join("\n");
   const email = all.match(EMAIL_RE)?.[0] || "", phone = all.match(PHONE_RE)?.[0] || "";
   const contact = [email, phone].filter(Boolean).join(" / ");
@@ -233,7 +233,7 @@ async function saveLead(env: BotEnv, bot: Bot, msgs: Msg[], notify?: Notify): Pr
   const dup = await env.DB.prepare("SELECT id FROM biz_leads WHERE bot_id = ? AND contact = ? AND created_at > ?").bind(bot.id, contact, new Date(Date.now() - 24 * 3600e3).toISOString()).first();
   if (dup) return;
   const thread = scrubPhiText(msgs.slice(-6).map((m) => (m.role === "user" ? "Customer: " : "Tello: ") + scrubPhiText(m.content)).join("\n"));
-  const nameGuess = clean(last.replace(EMAIL_RE, "").replace(PHONE_RE, "").replace(/\b(my name is|i am|i'm|this is|name:|phone:|email:|call me|text me|my number is|my email is|reach me|please|thanks|thank you|at|on)\b/gi, "").replace(/[,.;:!]+/g, " "), 60);
+  const nameGuess = nameFrom(msgs);
   await env.DB.prepare("INSERT INTO biz_leads (bot_id, name, contact, message, created_at) VALUES (?, ?, ?, ?, ?)").bind(bot.id, nameGuess, contact, thread.slice(0, 1500), new Date().toISOString()).run();
   if (notify) {
     try {
