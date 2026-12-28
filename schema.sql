@@ -30,3 +30,8 @@ CREATE INDEX IF NOT EXISTS idx_biz_unanswered_bot ON biz_unanswered(bot_id, id);
 
 -- Owner-email delivery log (created lazily by src/email-log.ts too): failures surface on the manage page.
 CREATE TABLE IF NOT EXISTS biz_email_log (id INTEGER PRIMARY KEY AUTOINCREMENT, bot_id TEXT NOT NULL, kind TEXT NOT NULL, ok INTEGER NOT NULL, created_at TEXT NOT NULL);
+-- Connector sign-in (src/connector.ts creates these itself on first use).
+CREATE TABLE IF NOT EXISTS biz_oauth_clients (id TEXT PRIMARY KEY, redirect_uris TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS biz_oauth_codes (id TEXT PRIMARY KEY, email TEXT NOT NULL, code_hash TEXT NOT NULL, client_id TEXT NOT NULL, redirect_uri TEXT NOT NULL, state TEXT NOT NULL, challenge TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, expires INTEGER NOT NULL, created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_biz_oauth_codes_email ON biz_oauth_codes(email, created_at);
+CREATE TABLE IF NOT EXISTS biz_oauth_tokens (hash TEXT PRIMARY KEY, kind TEXT NOT NULL, email TEXT NOT NULL, client_id TEXT NOT NULL, redirect_uri TEXT NOT NULL DEFAULT '', challenge TEXT NOT NULL DEFAULT '', expires INTEGER NOT NULL);

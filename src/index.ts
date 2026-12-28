@@ -15,6 +15,7 @@ import { ensureBuilderTables, renderSite, loadBuilderSite, withEmbed } from "./b
 import { ensureAnyWebhook, handleStripeWebhook, type BillingEnv } from "./billing";
 import { runGreenBriefings } from "./biz-green";
 import { sendWeeklyStats } from "./biz-stats";
+import { handleConnector } from "./connector";
 
 interface Env extends HubEnv, BillingEnv {
   ASSETS: Fetcher;
@@ -62,7 +63,7 @@ async function handleMedia(request: Request, env: { ASSETS: Fetcher }, url: URL)
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const get = request.method === "GET" || request.method === "HEAD";
 
@@ -130,6 +131,16 @@ export default {
     }
     // The chat is the front page.
     if (get && url.pathname === "/") return env.ASSETS.fetch(new Request(new URL("/hub", url).toString(), request));
+
+    // The read-only connector for Claude: /mcp, its OAuth sign-in and discovery (connector.ts).
+    try {
+      const connector = await handleConnector(request, env, url, (key) => underLimit(env.CHAT_LIMITER, key),
+        (to, subject, html, text) => sendEmail(env, to, subject, html, text, "support@tello.live"), (p) => ctx.waitUntil(p));
+      if (connector) return connector;
+    } catch (err) {
+      console.error("[connector]", err instanceof Error ? err.message : err);
+      return json({ error: "Something went wrong. Please try again." }, 500);
+    }
 
     if (url.pathname === "/api/stripe/webhook" && request.method === "POST") {
       try { return await handleStripeWebhook(request, env, (event) => handleBotStripeEvent(env, event)); }

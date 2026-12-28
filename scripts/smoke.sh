@@ -9,6 +9,12 @@ for path in / /business /business/manage /models /install /make /videos /website
   echo "$code $path"
   [ "$code" = "200" ] || fail=1
 done
+code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -X POST "$BASE/mcp")
+echo "$code /mcp (signed out)"
+[ "$code" = "401" ] || fail=1
+code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$BASE/.well-known/oauth-authorization-server")
+echo "$code /.well-known/oauth-authorization-server"
+[ "$code" = "200" ] || fail=1
 health=$(curl -s --max-time 30 "$BASE/api/health")
 echo "health: $health"
 [ "$(printf %s "$health" | jq -r '.db // false')" = "true" ] || { echo "::error::The database check failed."; fail=1; }
