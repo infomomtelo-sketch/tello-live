@@ -1,4 +1,4 @@
-// Tello reviews (preview, not sold yet): the owner saves their Google review link, asks finished leads for a review by email,
+// Tello reviews (part of Green Tello): the owner saves their Google review link, asks finished leads for a review by email,
 // and gets a drafted reply to paste under a review they received. Nothing is sent until the owner taps Send, each lead is asked
 // once, and the emails share Green Tello's daily cap. No schema change: the link lives in app_settings, "asked" marks in biz_usage.
 import { claudeReply, type HubEnv } from "./tello-hub";

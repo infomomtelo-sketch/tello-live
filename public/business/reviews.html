@@ -57,7 +57,6 @@
   <script src="/vendor/qrcode-generator/qrcode.js"></script>
   <script>
   (function () {
-    var welcome = new URLSearchParams(location.search).get('welcome') === '1';
     var tok = new URLSearchParams(location.search).get('t') || '', app = document.getElementById('app');
     function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
     function api(path, method, body) {
@@ -67,15 +66,8 @@
     }
     function render(d) {
       app.textContent = '';
-      var top = el('section'); top.appendChild(el('p', 'kick', 'Yellow Tello')); top.appendChild(el('h1', '', 'Reviews for ' + d.business));
+      var top = el('section'); top.appendChild(el('p', 'kick', 'Green Tello')); top.appendChild(el('h1', '', 'Reviews for ' + d.business));
       top.appendChild(el('p', 'lede', 'Ask finished customers for a review, and get a reply ready for reviews you receive. Nothing is sent until you tap Send.')); app.appendChild(top);
-      if (welcome) {
-        var w = el('div', 'note-ok'); w.appendChild(el('b', '', 'Yellow Tello is on. Get your first reviews today: '));
-        w.appendChild(document.createTextNode('save your review link, add customers you already have, then tap Ask everyone. Print the counter card too, so a happy customer in your shop can leave a review right away.'));
-        app.appendChild(w);
-        try { history.replaceState(null, '', '?t=' + encodeURIComponent(tok)); } catch (e) { /* the address stays as it is */ }
-      }
-
       var c1 = el('section', 'card'); c1.appendChild(el('h2', '', '1. Your review link'));
       c1.appendChild(el('p', 'small-note', 'In Google Business Profile, open Ask for reviews and copy the link. Any review page link starting with https:// works.'));
       var lab = el('label', '', 'Review link'), inp = el('input'); inp.type = 'url'; inp.placeholder = 'https://g.page/r/...'; inp.value = d.link || ''; lab.appendChild(inp); c1.appendChild(lab);
@@ -156,7 +148,7 @@
       var back = el('p', 'small-note'), a = el('a', '', 'Back to my Tello page'); a.href = '/business/manage?t=' + encodeURIComponent(tok); back.appendChild(a); app.appendChild(back);
     }
     if (!tok) { app.textContent = ''; app.appendChild(el('p', 'err', 'Open this page from your private Tello link.')); return; }
-    api('/reviews', 'GET').then(render).catch(function (e) { app.textContent = ''; app.appendChild(el('p', 'err', e.message)); var a = el('a', 'btn small', 'Start Yellow Tello on my Tello page'); a.href = '/business/manage?t=' + encodeURIComponent(tok); app.appendChild(a); });
+    api('/reviews', 'GET').then(render).catch(function (e) { app.textContent = ''; app.appendChild(el('p', 'err', e.message)); var a = el('a', 'btn small', 'Back to my Tello page'); a.href = '/business/manage?t=' + encodeURIComponent(tok); app.appendChild(a); });
   })();
   </script>
 </body>
