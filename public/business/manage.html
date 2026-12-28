@@ -46,6 +46,9 @@
     .lead { border-top: 1px solid var(--line); padding: .8rem 0; } .lead:first-child { border-top: 0; }
     .lead b { color: var(--text); } .lead small { color: var(--muted); display: block; }
     .lead pre { font-size: .8rem; color: var(--muted); }
+    select { font: inherit; font-size: 1rem; font-weight: 400; padding: 0.65rem 0.75rem; border-radius: 10px; border: 1px solid var(--line2, #243579); background: #0a1740; color: #fff; width: 100%; }
+    label.tick { flex-direction: row; align-items: center; gap: .5rem; margin: .4rem .5rem .4rem 0; min-height: 32px; }
+    label.tick input { width: 20px; height: 20px; flex: none; }
     .copy-row { display: flex; gap: .5rem; align-items: stretch; } .copy-row pre { flex: 1; margin: 0; }
     .lunch { margin-top: 1rem; padding: 1rem; border-radius: 12px; background: rgba(232,162,61,.08); border: 1px solid rgba(232,162,61,.35); } .lunch h3 { font-size: 1rem; margin-bottom: .3rem; color: var(--gold); } .lunch label { margin: .7rem 0 0; }
   
@@ -153,6 +156,33 @@
     }
     function fmt(d) { try { return new Date(d).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }); } catch (e) { return d; } }
     var gMsgs = [];
+    // Booking requests: open days and hours, and the requests still ahead. Answering happens on each request's own page.
+    function bookingCard(d) {
+      var bk = d.booking, s = bk.settings, c = el('section', 'card'); c.id = 'booking'; c.appendChild(el('h2', '', 'Booking requests'));
+      c.appendChild(el('p', 'small-note', 'Free. Customers pick an open time in your chat and leave a name and email. You get an email and confirm, suggest another time or decline. Nothing is booked until you answer. This does not read your calendar.'));
+      bk.items.forEach(function (i) {
+        var x = el('div', 'lead'); x.appendChild(el('b', '', i.when)); x.appendChild(el('small', '', i.name + ' - ' + i.email + ' - ' + (i.status === 'requested' ? 'waiting for you' : i.status === 'suggested' ? 'waiting for the customer' : 'confirmed')));
+        if (i.note) x.appendChild(el('small', '', i.note));
+        var a = el('a', 'btn small' + (i.status === 'requested' ? '' : ' ghost'), i.status === 'requested' ? 'Answer' : 'View'); a.href = i.url; a.target = '_blank'; a.rel = 'noopener'; x.appendChild(a); c.appendChild(x);
+      });
+      function check(label, on) { var l = el('label', 'tick'), i = el('input'); i.type = 'checkbox'; i.checked = on; l.appendChild(i); l.appendChild(document.createTextNode(' ' + label)); return { label: l, input: i }; }
+      var on = check('Take booking requests in my chat', s.enabled); c.appendChild(on.label);
+      var dayRow = el('div', 'row'), days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(function (n, i) { var k = check(n, s.days.indexOf(i) >= 0); dayRow.appendChild(k.label); return k.input; });
+      c.appendChild(el('p', 'small-note', 'Open days')); c.appendChild(dayRow);
+      function pick(label, options, value) { var sel = el('select'); options.forEach(function (o) { var p = el('option', '', o[1]); p.value = o[0]; sel.appendChild(p); }); sel.value = value; c.appendChild(field(label, sel)); return sel; }
+      var hours = []; for (var m = 0; m < 1440; m += 30) { var h = Math.floor(m / 60), mm = m % 60; hours.push([(h < 10 ? '0' : '') + h + ':' + (mm ? '30' : '00'), ((h % 12) || 12) + ':' + (mm ? '30' : '00') + (h < 12 ? ' AM' : ' PM')]); }
+      var from = pick('Opens', hours, s.opens), to = pick('Closes', hours, s.closes);
+      var tz = pick('Time zone', Object.keys(bk.zones).map(function (z) { return [z, bk.zones[z]]; }), s.tz);
+      var r = el('div', 'row'), save = el('button', 'btn small', 'Save booking settings'), note = el('p', 'small-note', ''); save.type = 'button';
+      save.addEventListener('click', function () {
+        save.disabled = true; note.textContent = '';
+        api('/booking', 'PUT', { enabled: on.input.checked, days: days.map(function (x, i) { return x.checked ? i : -1; }).filter(function (i) { return i >= 0; }), opens: from.value, closes: to.value, tz: tz.value })
+          .then(function () { note.textContent = on.input.checked ? 'Saved. Your chat now shows Book a time.' : 'Saved. Booking requests are off.'; note.className = 'small-note ok'; save.disabled = false; })
+          .catch(function (e) { note.textContent = e.message; note.className = 'err'; save.disabled = false; });
+      });
+      r.appendChild(save); c.appendChild(r); c.appendChild(note);
+      return c;
+    }
     // Reviews come with Green Tello.
     function reviewsCard(d) {
       var card = el('section', 'card'); card.id = 'reviews'; card.appendChild(el('h2', '', 'Reviews'));
@@ -236,6 +266,7 @@
       var d = data, msg = el('p', 'err', ''); msg.id = 'msg';
       app.appendChild(greenCard(d));
       app.appendChild(reviewsCard(d));
+      if (d.booking) app.appendChild(bookingCard(d));
       var today = el('section', 'card'); today.appendChild(el('h2', '', 'Today with Tello'));
       var tBody = el('div'); tBody.appendChild(el('p', 'small-note', 'Loading...')); today.appendChild(tBody); app.appendChild(today);
       api('/today', 'GET').then(function (t) {
