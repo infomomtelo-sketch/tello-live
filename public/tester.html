@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blue Tello · Tello Tester — Test it. Tap answers. Done.</title>
+<meta name="description" content="Blue Tello is Tello Tester: real people test an app or business website step by step with simple tap answers. Tello totals the score and makes a review card.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://tello.live/tester">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#07182e;color:#f4f8ff}
+  .wrap{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+  .brand{display:flex;justify-content:space-between;align-items:center;margin:6px 0 18px}
+  .logo{font-weight:800;letter-spacing:.04em}
+  .pill{background:#12365e;color:#bfe9d8;border:1px solid #24507f;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700}
+  .bar{height:10px;background:#12365e;border-radius:999px;overflow:hidden;margin:14px 0 8px}
+  .fill{height:100%;width:0;background:#38bdf8;border-radius:999px;transition:width .25s ease}
+  .step{color:#9fc3e8;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+  h1{font-size:34px;line-height:1.08;margin:10px 0 10px}
+  p{color:#c7daf2;font-size:17px;line-height:1.45}
+  .card{background:#0c2545;border:1px solid #1d4775;border-radius:22px;padding:20px;margin-top:16px;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+  .task{background:#0b2f52;border:1px solid #2563eb;border-radius:16px;padding:14px 16px;color:#dbeafe;font-size:16px;line-height:1.45}
+  .choices{display:grid;gap:12px;margin-top:18px}
+  button.choice{appearance:none;border:2px solid #24507f;background:#102f55;color:#f4f8ff;border-radius:18px;padding:18px 16px;font-size:18px;font-weight:750;text-align:left;cursor:pointer;min-height:64px}
+  button.choice small{display:block;font-size:14px;font-weight:500;color:#a9c6e6;margin-top:4px;line-height:1.35}
+  button.choice:active,button.choice.selected{border-color:#38bdf8;background:#0b2f52}
+  .nav{display:flex;gap:12px;margin-top:20px}
+  .btn{flex:1;border:0;border-radius:999px;padding:16px 18px;font-size:17px;font-weight:800;cursor:pointer}
+  .primary{background:#38bdf8;color:#041e33}
+  .ghost{background:transparent;color:#bae6fd;border:2px solid #24507f}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .score{font-size:64px;font-weight:900;line-height:1;margin:8px 0}
+  .score span{font-size:24px;color:#9fc3e8}
+  .row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #1d4775;font-size:16px}
+  .row b{text-align:right}
+  .note{font-size:13px;color:#8fb0d4;line-height:1.45;margin-top:16px}
+  .hidden{display:none}
+  a{color:#38bdf8;font-weight:800}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="brand"><a class="logo" href="/" style="color:#f4f8ff;text-decoration:none"><span style="color:#38bdf8">BLUE</span> TELLO</a><div class="pill">Tello Tester · honest cards</div></div>
+  <div class="bar" aria-hidden="true"><div class="fill" id="fill"></div></div>
+  <div class="step" id="stepLabel">Start</div>
+  <section class="card" id="screen"></section>
+  <p class="note">Simple taps only. No long writing. This page does not send or save anything — copy your card at the end and send it to the owner.</p>
+</main>
+<script>
+const questions = [
+  {id:'who', title:'Who are you?', help:'Tap one. This helps the owner know who tested.', choices:[
+    ['Business owner','You run a business'],['Customer','You buy or use services'],['Builder','You make apps or websites'],['Staff / worker','You work with customers']]},
+  {id:'clear', title:'Look for 10 seconds. Do you know what this does?', help:'First look only. Do not think hard.', choices:[
+    ['Yes, clear','I know what it is',15],['Partly','I guess a little',8],['No idea','I do not know',0]]},
+  {id:'price', title:'Can you find the price?', help:'Look like a customer.', choices:[
+    ['Found fast','Easy to see',15],['Found after looking','It took time',8],['Cannot find price','No price found',0]]},
+  {id:'task', title:'Try the main task. Did you finish?', help:'Example task: ask for a quote, book, sign up, or create one thing.', choices:[
+    ['Finished','It worked',25],['Partly finished','I got stuck near the end',12],['Stuck','I could not finish',0]]},
+  {id:'easy', title:'Were buttons and menu easy on your phone?', help:'Tap around like normal.', choices:[
+    ['Easy','No problem',15],['Some hard parts','Small, covered, or confusing',8],['Broken / very hard','Buttons or menu did not work',0]]},
+  {id:'trust', title:'Do you trust this business or app?', help:'Look at reviews, photos, and proof.', choices:[
+    ['I trust it','Looks real',10],['Not sure','Needs more proof',5],['I do not trust it','Something feels wrong',0]]},
+  {id:'use', title:'Would you use it?', help:'Honest answer. No is okay.', choices:[
+    ['Yes','I would use it',10],['Maybe','After one fix',5],['No','Not for me',0]]},
+  {id:'pay', title:'Would you pay for it?', help:'Honest answer. No is okay.', choices:[
+    ['Yes','Price feels okay',10],['Maybe','After one fix or lower price',5],['No','I would not pay',0]]},
+  {id:'confusing', title:'What was most confusing?', help:'Tap one. No writing needed.', choices:[
+    ['Price'],['Sign up / login'],['Menu or buttons'],['Words are hard'],['Nothing confusing']]},
+  {id:'fix', title:'Pick one fix that helps most.', help:'Tap one only.', choices:[
+    ['Show price clear'],['Make buttons bigger'],['Use simple words'],['Make it faster'],['Show more reviews / proof'],['Nothing to fix']]}
+];
+let step = -1;
+const answers = {};
+const screen = document.getElementById('screen');
+const fill = document.getElementById('fill');
+const stepLabel = document.getElementById('stepLabel');
+
+function setProgress(){
+  const total = questions.length + 2;
+  const current = step + 2;
+  fill.style.width = Math.round((current/total)*100) + '%';
+  stepLabel.textContent = step < 0 ? 'Start' : step >= questions.length ? 'Your review card' : 'Step ' + (step+1) + ' of ' + questions.length;
+}
+const params = new URLSearchParams(location.search);
+const appName = (params.get('app') || '').slice(0, 60);
+const taskText = (params.get('task') || '').slice(0, 160);
+let appUrl = '';
+try { const u = new URL(params.get('url') || ''); if (u.protocol === 'https:') appUrl = u.href; } catch(e) {}
+function esc(s){ return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function start(){
+  step = -1; setProgress();
+  const task = taskText ? esc(taskText) : 'open the app or website, try the main thing a customer would do, then come back and tap answers.';
+  screen.innerHTML = `
+    <h1>Test ${appName ? esc(appName) : 'it'}. Tap answers. Done.</h1>
+    <p>About 2 minutes. No long writing. Honest answers help most.</p>
+    <div class="task"><b>Your task:</b> ${task}</div>
+    ${appUrl ? `<div class="nav"><a class="btn ghost" style="text-align:center;text-decoration:none" href="${esc(appUrl)}" target="_blank" rel="noopener">Open ${appName ? esc(appName) : 'the app'}</a></div>` : ''}
+    <div class="nav"><button class="btn primary" onclick="next()">Start test</button></div>`;
+}
+function next(){ step++; render(); }
+function back(){ step--; if(step < 0) start(); else render(); }
+function choose(id, label, points){
+  answers[id] = {label, points: points || 0};
+  document.querySelectorAll('.choice').forEach(b => b.classList.toggle('selected', b.dataset.label === label));
+  document.getElementById('nextBtn').disabled = false;
+}
+function render(){
+  setProgress();
+  if(step >= questions.length) return result();
+  const q = questions[step];
+  const selected = answers[q.id]?.label;
+  screen.innerHTML = `
+    <h1>${q.title}</h1><p>${q.help}</p>
+    <div class="choices">${q.choices.map(c => `
+      <button class="choice ${selected===c[0]?'selected':''}" data-label="${c[0]}" onclick="choose('${q.id}', this.dataset.label, ${c[2]||0})">
+        ${c[0]}${c[1]?`<small>${c[1]}</small>`:''}
+      </button>`).join('')}
+    </div>
+    <div class="nav">
+      <button class="btn ghost" onclick="back()">Back</button>
+      <button class="btn primary" id="nextBtn" ${selected?'':'disabled'} onclick="next()">${step===questions.length-1?'See my card':'Next'}</button>
+    </div>`;
+}
+function result(){
+  setProgress();
+  const total = Object.values(answers).reduce((sum,a)=>sum+(a.points||0),0);
+  const label = total>=80?'Strong':total>=60?'Good, with fixes':total>=40?'Needs work':'Hard to use';
+  screen.innerHTML = `
+    <div class="step">Review card total</div>
+    <div class="score">${total}<span> / 100</span></div>
+    <p><b>${label}.</b> Thank you. Your taps made this card.</p>
+    <div class="row"><span>Tester</span><b>${answers.who?.label||'-'}</b></div>
+    <div class="row"><span>Main task</span><b>${answers.task?.label||'-'}</b></div>
+    <div class="row"><span>Would use</span><b>${answers.use?.label||'-'}</b></div>
+    <div class="row"><span>Would pay</span><b>${answers.pay?.label||'-'}</b></div>
+    <div class="row"><span>Most confusing</span><b>${answers.confusing?.label||'-'}</b></div>
+    <div class="row"><span>One fix</span><b>${answers.fix?.label||'-'}</b></div>
+    <p class="note">Reward is for time and proof, never for a positive score. This card must disclose any reward.</p>
+    <div class="nav"><button class="btn ghost" onclick="start()">Test again</button><button class="btn primary" onclick="copyCard(${total})">Copy card</button></div>
+    <p class="note" id="copied"></p>`;
+}
+async function copyCard(total){
+  const text = `Blue Tello · Tello Tester review card${appName ? ' — ' + appName : ''}\nScore: ${total}/100\nTester: ${answers.who?.label}\nTask: ${answers.task?.label}\nWould use: ${answers.use?.label}\nWould pay: ${answers.pay?.label}\nMost confusing: ${answers.confusing?.label}\nOne fix: ${answers.fix?.label}`;
+  try{ await navigator.clipboard.writeText(text); document.getElementById('copied').textContent='Copied. You can paste it to the owner.'; }
+  catch(e){ document.getElementById('copied').textContent=text; }
+}
+start();
+</script>
+</body>
+</html>
