@@ -213,7 +213,8 @@
     // Reviews come with Green Tello.
     function reviewsCard(d) {
       var card = el('section', 'card'); card.id = 'reviews'; card.appendChild(el('h2', '', 'Reviews'));
-      card.appendChild(el('p', 'small-note', 'Ask finished customers for a Google review by email, add customers you already have, and get a reply drafted for reviews you receive. Nothing is sent until you tap Send. Included in your Green Tello.'));
+      card.appendChild(el('p', 'small-note', 'Ask finished customers for a Google review by email, add customers you already have, and get a reply drafted for reviews you receive. Nothing is sent until you tap Send. ' + (d.green_on ? 'Included in your Green Tello.' : 'Part of Green Tello, $' + d.price + ' a month after 7 days free.')));
+      if (!d.green_on) return card;
       var row = el('div', 'row'), op = el('a', 'btn small', 'Open Reviews'); op.href = '/business/reviews?t=' + encodeURIComponent(tok); row.appendChild(op);
       card.appendChild(row);
       return card;
@@ -290,7 +291,7 @@
       if (offerShown || d.green_on || !d.billing_on) return; offerShown = true;
       var back = el('div'); back.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50';
       var box = el('div'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Green Tello');
-      box.style.cssText = 'background:var(--paper,#fff);color:inherit;border-radius:16px;max-width:420px;width:100%;padding:1.2rem 1.3rem;box-shadow:0 20px 60px rgba(0,0,0,.35)';
+      box.style.cssText = 'background:var(--card,#0d1c4d);color:#fff;border:1px solid var(--line,#243579);border-radius:16px;max-width:420px;width:100%;padding:1.2rem 1.3rem;box-shadow:0 20px 60px rgba(0,0,0,.35)';
       box.appendChild(el('h2', '', 'Meet Green Tello'));
       box.appendChild(el('p', 'small-note', 'Your chat, opening greeting and daily briefing on this page are free; Tello emails you in the morning when someone is waiting. Green Tello is your private assistant: it knows your private notes and sees every lead, drafts replies in your voice, and emails a lead or marks it done only after you tap Confirm.'));
       box.appendChild(el('p', 'small-note', '$' + d.price + ' a month after 7 days free. A card is needed to start, and you can cancel any time.'));
@@ -331,7 +332,7 @@
           if (window.ECTelloTalk) { speaking = true; sp.textContent = 'Stop'; ECTelloTalk.speak(text, null, { onEnd: stopTalk }); }
           else if ('speechSynthesis' in window) { var u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.onend = u.onerror = stopTalk; speaking = true; sp.textContent = 'Stop'; speechSynthesis.cancel(); speechSynthesis.speak(u); }
         }
-        sp.addEventListener('click', function () { cancelAuto(); if (speaking) { if (window.ECTelloTalk) ECTelloTalk.stop(); else speechSynthesis.cancel(); stopTalk(); return; } talk(speech); });
+        sp.addEventListener('click', function () { cancelAuto(); if (speaking) { if (window.ECTelloTalk) ECTelloTalk.stop(); else speechSynthesis.cancel(); stopTalk(); return; } setPref(briefKey, '1'); if (lunch) setPref(lunchKey, '1'); talk(speech); });
         tr.appendChild(sp); tBody.appendChild(tr);
         var sl = el('label', 'tick'), sw = el('input'); sw.type = 'checkbox'; sw.checked = pref('tello_brief_voice', 'on') === 'on';
         sl.appendChild(sw); sl.appendChild(document.createTextNode(' Tello speaks my briefing when I open this page')); tBody.appendChild(sl);
