@@ -644,7 +644,8 @@ document.body.appendChild(f);document.body.appendChild(b);})();`;
         picBytes += v.length; if (picBytes > 1500000) return json({ error: "Your pictures are too large to publish here. Download the ZIP instead." }, 400);
         pics[n] = v;
       }
-      const ctx = { facts: bot.facts + "\n" + bot.extra + "\n" + bot.business, files: new Set(names), images: new Set(Object.keys(pics)) };
+      // The builder sends the facts the owner gave it, so details added after signup are not blanked on publish.
+      const ctx = { facts: bot.facts + "\n" + bot.extra + "\n" + bot.business + "\n" + String(body.facts || "").slice(0, 12000), files: new Set(names), images: new Set(Object.keys(pics)) };
       const files: Record<string, string> = {};
       for (const n of names) {
         const raw = String(rawFiles[n] || "").slice(0, MAX_FILE_BYTES * 2);

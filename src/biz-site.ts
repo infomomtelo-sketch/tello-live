@@ -111,12 +111,12 @@ export function ensureBuilderTables(db: D1Database): Promise<void> {
   return tablesReady;
 }
 
-export interface SiteState { exists: boolean; published: boolean; url: string; }
+export interface SiteState { built?: boolean; exists: boolean; published: boolean; url: string; }
 export async function siteState(db: D1Database, botId: string): Promise<SiteState> {
   try {
     await ensureBuilderTables(db);
-    const r = await db.prepare("SELECT published FROM biz_sites WHERE bot_id = ?").bind(botId).first<{ published: number }>();
-    return { exists: !!r, published: !!r?.published, url: `${ORIGIN}/s/${botId}` };
+    const r = await db.prepare("SELECT published, files_json IS NOT NULL AS built FROM biz_sites WHERE bot_id = ?").bind(botId).first<{ published: number; built: number }>();
+    return { exists: !!r, published: !!r?.published, built: !!r?.built, url: `${ORIGIN}/s/${botId}` };
   } catch (err) {
     console.error("[biz-site state]", err instanceof Error ? err.message : err);
     return { exists: false, published: false, url: `${ORIGIN}/s/${botId}` };

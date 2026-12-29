@@ -5,7 +5,7 @@
 // server-sent events so a long build never times out at the edge.
 //
 // Nothing the AI writes is trusted: every file goes through site-sanitize.ts (allow-list of tags, no scripts or
-// outside files, facts checked against what the person gave us). Nothing is stored here and nothing is hosted.
+// outside files, facts checked against what the person gave us). Nothing is stored here; publishing is a separate step (biz-bots.ts).
 // Daily spend has its own cap (BUILDER_DAILY_CENTS, default $10), apart from the other tello.live tools.
 import { claudeStream, type HubEnv } from "./tello-hub";
 import { fetchPage } from "./video-maker";

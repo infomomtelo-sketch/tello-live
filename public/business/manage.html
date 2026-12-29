@@ -382,7 +382,7 @@
       var ow = el('section', 'card'); ow.appendChild(el('h2', '', 'Your website'));
       var st = d.site || { exists: false, published: false, url: '' };
       ow.appendChild(el('p', 'small-note', st.published
-        ? 'Your one-page website is live, built from the notes below, with your Tello chat on it. Edit the notes and save; the site updates itself.'
+        ? (st.built ? 'Your website from the builder is live, with your Tello chat on it. To change it, use Build a full multi-page website below, then publish again.' : 'Your one-page website is live, built from the notes below, with your Tello chat on it. Edit the notes and save; the site updates itself.')
         : 'Build a one-page website from the notes below, with your Tello chat on it. Free. You can also download it as one plain HTML file and host it anywhere: you own it, no lock-in.'));
       if (st.published) ow.appendChild(copyBox(st.url));
       var wr = el('div', 'row'), wmsg = el('p', 'small-note', '');
@@ -390,10 +390,10 @@
         x.addEventListener('click', function () { x.disabled = true; api(path, 'POST', {}).then(load).catch(function (e) { x.disabled = false; wmsg.textContent = e.message; wmsg.className = 'err'; }); }); wr.appendChild(x); return x; }
       if (!st.published) wbtn(st.exists ? 'Publish my website' : 'Build and publish my website', '/site-publish');
       else { var op = el('a', 'btn small', 'Open my website'); op.href = st.url; op.target = '_blank'; op.rel = 'noopener'; wr.appendChild(op); wbtn('Unpublish', '/site-unpublish', true); }
-      var dl = el('a', 'btn small ghost', 'Download my website (HTML)'); dl.href = '/api/biz/manage/site-download?t=' + encodeURIComponent(tok); wr.appendChild(dl);
+      var dl = el('a', 'btn small ghost', 'Download my website (HTML)'); dl.href = '/api/biz/manage/site-download?t=' + encodeURIComponent(tok); if (!(st.published && st.built)) wr.appendChild(dl);
       if (st.exists) wbtn('Delete website', '/site-delete', true);
       var bid = String(d.chat_url || '').split('/').pop();
-      if (/^[a-f0-9]{10}$/.test(bid)) { var mp = el('a', 'btn small ghost', 'Build a full multi-page website'); mp.href = '/builder?tello=' + bid; wr.appendChild(mp); }
+      if (/^[a-f0-9]{10}$/.test(bid)) { var mp = el('a', 'btn small ghost', 'Build a full multi-page website'); mp.href = '/builder?tello=' + bid + '#key=' + tok; wr.appendChild(mp); }
       ow.appendChild(wr); ow.appendChild(wmsg); app.appendChild(ow);
 
       if (d.unanswered && d.unanswered.length) {
