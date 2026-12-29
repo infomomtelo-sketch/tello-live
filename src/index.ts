@@ -86,7 +86,7 @@ export default {
           const data = built.pics[sitePage[3]];
           if (data) {
             const bytes = Uint8Array.from(atob(data.split(",")[1]), (c) => c.charCodeAt(0));
-            return new Response(head ? null : bytes, { headers: { "Content-Type": sitePage[3].endsWith(".png") ? "image/png" : "image/jpeg", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" } });
+            return new Response(head ? null : bytes, { headers: { "Content-Type": data.startsWith("data:image/png") ? "image/png" : "image/jpeg", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" } });
           }
         } else {
           const name = sitePage[2] || "index.html";

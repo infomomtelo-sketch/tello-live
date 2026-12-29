@@ -149,7 +149,7 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
         <button type="submit" id="send" aria-label="Send"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
       </form>
       <input id="pic" type="file" accept="image/*" multiple hidden>
-      <p class="hint"><span>Paste a link, or your whole brief from another builder. Free. Not saved on our servers. Business details only: no residents, patients or PHI. Tello is an AI and can be wrong.</span><span id="count"></span></p>
+      <p class="hint"><span>Paste a link, or your whole brief from another builder. Free. Your files stay in this browser unless you publish on Tello. Business details only: no residents, patients or PHI. Tello is an AI and can be wrong.</span><span id="count"></span></p>
     </div></div>
   </div>
 </div>
@@ -162,7 +162,7 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
   <div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem"><strong style="font-size:1.1rem">Publish your website</strong><button type="button" class="btn2" id="pubClose" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p class="small" id="pubNote" style="margin:.6rem 0"></p>
   <h3>Publish on Tello (easiest)</h3>
-  <p class="small">One tap and your website is live at your own tello.live link, with your Tello chat on every page. Free. You can unpublish any time, and the files are still yours to download.</p>
+  <p class="small">One tap and your website is live at your own tello.live link, with your Tello chat on every page. Free. Publishing saves your pages and the pictures on them on our servers. You can unpublish any time, and delete the website from your private page.</p>
   <p style="margin:.7rem 0"><button type="button" class="go" id="pubGo">Publish my website</button></p>
   <p class="small" id="pubLive" hidden>Your website is live: <a id="pubLink" target="_blank" rel="noopener"></a> <button type="button" class="btn2" id="pubCopy">Copy link</button> <button type="button" class="btn2" id="pubOff">Unpublish</button></p>
   <p class="err" id="pubErr" role="alert" style="color:#ffb4b4"></p>
@@ -177,7 +177,7 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
   <h3>GitHub Pages (your own repository)</h3>
   <ol><li>Download the ZIP above and unzip it. GitHub does not unzip for you.</li><li>Open GitHub, sign in or sign up (free), and create a new repository. Free GitHub Pages needs a public repository, so everything in it is public.</li><li>Choose "uploading an existing file", drop in all the unzipped files and the images folder, and commit.</li><li>In the repository go to Settings, then Pages, and publish from the main branch.</li></ol>
   <a class="go" href="https://github.com/new" target="_blank" rel="noopener noreferrer">Open GitHub</a>
-  <p class="small" style="margin-top:1rem">You upload and sign in on Cloudflare's, Netlify's or GitHub's own site, under their terms. Tello never sees your password or keys and does not publish for you. Their screens and limits change, so names may differ. Tello is not affiliated with these companies.</p>
+  <p class="small" style="margin-top:1rem">You upload and sign in on Cloudflare's, Netlify's or GitHub's own site, under their terms. Tello never sees your password or keys and does not publish to those sites for you. Their screens and limits change, so names may differ. Tello is not affiliated with these companies.</p>
 </section>
 <section id="tl" role="dialog" aria-modal="true" aria-label="Add Tello chat to your site" aria-hidden="true">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem"><strong style="font-size:1.1rem">Add Tello chat to your site</strong><button type="button" class="btn2" id="tlClose" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -209,7 +209,7 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
   <a class="item" id="mClaude" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Continue in Claude</a>
   <h2>My sites on this device</h2>
   <div id="sites"></div>
-  <p class="small" id="sitesNote">Saved in this browser for 30 days. Not on our servers.</p>
+  <p class="small" id="sitesNote">Saved in this browser for 30 days. Publishing on Tello also keeps a copy on our servers.</p>
   <h2>Try an example</h2>
   <button type="button" class="item" data-ex="Acme Plumbing in Fresno. We fix leaks and clogged drains. acmeplumbing.example.com">Plumber with a website</button>
   <button type="button" class="item" data-ex="A small bakery in Clovis. Custom cakes and fresh bread. Open Tuesday to Sunday. Call 559-555-0100.">Bakery with no website yet</button>
@@ -259,6 +259,7 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
   function loadSite(s) {
     stop(); siteId = s.id; telloId = /^[a-f0-9]{10}$/.test(s.tello || '') ? s.tello : ''; manageToken = /^[a-f0-9]{48}$/.test(s.token || '') ? s.token : ''; publishedUrl = /^https:\/\/tello\.live\/s\/[a-f0-9]{10}$/.test(s.published || '') ? s.published : ''; msgs = (s.msgs || []).slice(); files = s.files || {}; facts = s.facts || ''; lastLink = s.lastLink || ''; pics = {};
     Object.keys(s.pics || {}).forEach(function (n) { try { pics[n] = { url: s.pics[n].url, mime: s.pics[n].mime, bytes: dataToBytes(s.pics[n].url) }; } catch (e) {} });
+    if (!telloId) manageToken = ''; if (!telloId || publishedUrl.split('/').pop() !== telloId) publishedUrl = '';
     renderAll(); drawThumbs(); setMenu(false);
     var missing = usedPics().filter(function (n) { return !pics[n]; });
     if (missing.length) addMsg('note', 'The pictures were not saved on this device. Tap + to add them again.', true);
@@ -387,7 +388,7 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
     var entries = {}, name = siteTitle();
     Object.keys(files).forEach(function (n) { entries[n] = withTello(n, files[n]); });
     usedPics().forEach(function (n) { if (pics[n]) entries['images/' + n] = pics[n].bytes; });
-    entries['README.txt'] = (telloId ? 'Tello chat: every page has one line of code before the end of the page that adds your Tello chat (' + 'https://tello.live/b/' + telloId + '). Your private link to manage it was emailed to you. To remove the chat, delete that line.\n\n' : '') + name + ' website, made with Tello (tello.live/builder)\n\nThese are plain files. You own them.\n\n1. Open index.html in your browser to look at the site.\n2. Replace anything in [brackets] and check every fact, price and detail. Tello can be wrong.\n3. To put it online, upload all of these files and the images folder, keeping them together in one folder, to any web host that serves static files. Your host will tell you how.\n4. To change the words, edit the .html files in any text editor.\n\nTello does not host or save your site. Keep this folder somewhere safe.\n';
+    entries['README.txt'] = (telloId ? 'Tello chat: every page has one line of code before the end of the page that adds your Tello chat (' + 'https://tello.live/b/' + telloId + '). Your private link to manage it was emailed to you. To remove the chat, delete that line.\n\n' : '') + name + ' website, made with Tello (tello.live/builder)\n\nThese are plain files. You own them.\n\n1. Open index.html in your browser to look at the site.\n2. Replace anything in [brackets] and check every fact, price and detail. Tello can be wrong.\n3. To put it online, upload all of these files and the images folder, keeping them together in one folder, to any web host that serves static files. Your host will tell you how.\n4. To change the words, edit the .html files in any text editor.\n\nTello keeps a copy only if you publish on Tello. Keep this folder somewhere safe.\n';
     return { blob: zip(entries), filename: (slug(name) || 'my-website') + '-website.zip' };
   }
   function download() {
@@ -518,7 +519,7 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
   $('f').addEventListener('submit', function (e) { e.preventDefault(); if (busy) return; var t = box.value.trim(); if (!t && Object.keys(pics).length && !fileCount()) t = 'I attached pictures: ' + Object.keys(pics).map(function (n) { return 'images/' + n; }).join(', ') + '. Please use them on the site.'; say(t); });
   box.addEventListener('input', grow);
   box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!busy) { $('f').requestSubmit ? $('f').requestSubmit() : say(box.value); } } });
-  function reset() { stop(); telloId = ''; msgs = []; files = {}; pics = {}; facts = ''; lastLink = ''; siteId = null; current = 'index.html'; setPv(false); pvBtn.hidden = true; $('frame').srcdoc = ''; $('tabs').textContent = ''; box.value = ''; setBusy(false); drawThumbs(); renderAll(); grow(); }
+  function reset() { stop(); telloId = ''; manageToken = ''; publishedUrl = ''; pendingPublish = false; $('tlBiz').value = ''; $('tlManage').removeAttribute('href'); $('pubErr').textContent = ''; msgs = []; files = {}; pics = {}; facts = ''; lastLink = ''; siteId = null; current = 'index.html'; setPv(false); pvBtn.hidden = true; $('frame').srcdoc = ''; $('tabs').textContent = ''; box.value = ''; setBusy(false); drawThumbs(); renderAll(); grow(); }
   $('mNew').addEventListener('click', function () { reset(); setMenu(false); box.focus(); });
   $('mClaude').addEventListener('click', function () { this.href = claudeUrl(); });
   function setPub(open) {
@@ -575,14 +576,35 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
     if (publishedUrl) { $('pubLink').textContent = publishedUrl; $('pubLink').href = publishedUrl; }
     $('pubGo').textContent = publishedUrl ? 'Publish my changes' : 'Publish my website';
   }
+  /* Published pictures share one size budget, so large photos get a smaller copy for the live site. The ZIP keeps the originals. */
+  function publishPics() {
+    var names = usedPics().filter(function (n) { return pics[n]; }), budget = Math.floor(1450000 / (names.length || 1)), out = {};
+    return Promise.all(names.map(function (n) {
+      if (pics[n].url.length <= budget) { out[n] = pics[n].url; return null; }
+      return new Promise(function (res, rej) {
+        var img = new Image();
+        img.onload = function () {
+          var c = document.createElement('canvas'), k = 1, url = '';
+          for (var i = 0; i < 12; i++, k *= 0.8) {
+            c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+            var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+            url = c.toDataURL('image/jpeg', 0.8); if (url.length <= budget) break;
+          }
+          out[n] = url; res();
+        };
+        img.onerror = rej; img.src = pics[n].url;
+      });
+    })).then(function () { return out; });
+  }
   function publishSite() {
     var err = $('pubErr'); err.textContent = '';
     if (!fileCount()) { err.textContent = 'Build your website in the chat first.'; return; }
+    if (!manageToken && telloId) { err.textContent = 'To publish, open the builder from your Tello private page (the link we emailed you) and tap Build a full multi-page website.'; return; }
     if (!manageToken) { pendingPublish = true; setPub(false); setTl(true); addMsg('note', 'One step first: add your Tello chat with your email, and I will publish your website right after.'); return; }
     var go = $('pubGo'); go.disabled = true; go.textContent = 'Publishing...';
-    var picData = {}; Object.keys(pics).forEach(function (n) { picData[n] = pics[n].url; });
-    fetch('/api/biz/manage/site-files-publish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: manageToken, files: files, pics: picData }) })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+    publishPics().then(function (picData) {
+      return fetch('/api/biz/manage/site-files-publish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: manageToken, files: files, pics: picData, facts: facts }) });
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         go.disabled = false; drawPub();
         if (!x.ok || !x.j.url) { err.textContent = x.j.error || 'Publishing did not work. Please try again.'; return; }
@@ -624,7 +646,9 @@ body.menu-open #menu { transform: none; visibility: visible; transition: transfo
     pvBtn.hidden = !fileCount(); fit(); drawSites();
     /* Arriving from Tello: ?tello=<chat id> ties the site to an existing Tello chat; #brief=<text> fills the box with a brief the main chat wrote. */
     var qp = new URLSearchParams(location.search), tid = qp.get('tello') || '';
-    if (/^[a-f0-9]{10}$/.test(tid)) { telloId = tid; addMsg('note', 'Your Tello chat is connected. It will be on every page when you download the ZIP.'); if (msgs.length) persist(); }
+    var km = /^#key=([a-f0-9]{48})$/.exec(location.hash);
+    if (km) history.replaceState(null, '', location.pathname + location.search);
+    if (/^[a-f0-9]{10}$/.test(tid)) { if (telloId && telloId !== tid) reset(); telloId = tid; if (km) manageToken = km[1]; addMsg('note', 'Your Tello chat is connected. It will be on every page when you download the ZIP.'); if (msgs.length) persist(); }
     var hm = /^#brief=(.+)$/.exec(location.hash);
     if (hm) { try { var bt = decodeURIComponent(hm[1]).slice(0, 8000); if (bt.trim()) { box.value = bt; grow(); fit(); box.focus(); } } catch (e) {} history.replaceState(null, '', location.pathname + location.search); }
   })();
