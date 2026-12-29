@@ -156,6 +156,32 @@
     }
     function fmt(d) { try { return new Date(d).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }); } catch (e) { return d; } }
     var gMsgs = [];
+    // Phone numbers and email addresses stay on screen: they are never read aloud or sent to the voice service.
+    function noContacts(s) {
+      return String(s || '').replace(/[^\s@,]+@[^\s@,]+\.[a-z]{2,}/gi, 'their email')
+        .replace(/(\+?1[\s.-]?)?(\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b|\b\d{3}[\s.-]\d{4}\b/g, 'their number');
+    }
+    function pref(key, fallback) { try { return localStorage.getItem(key) || fallback; } catch (e) { return fallback; } }
+    function setPref(key, v) { try { localStorage.setItem(key, v); } catch (e) {} }
+    // Speaking on open: phones block sound until the page is touched, so if it cannot start now it starts at the first tap.
+    var cancelAuto = function () {};
+    function speakOnOpen(run) {
+      cancelAuto();
+      var off = false, x = 0, y = 0, moved = false;
+      function start(e) { x = e.touches[0].clientX; y = e.touches[0].clientY; moved = false; }
+      function move(e) { if (Math.abs(e.touches[0].clientX - x) > 10 || Math.abs(e.touches[0].clientY - y) > 10) moved = true; }
+      function tap(e) {
+        if (e.type === 'touchend' && moved) return;
+        if (e.target.closest && e.target.closest('a,button,input,select,textarea,label,summary,[role=dialog]')) return;
+        cancelAuto(); run();
+      }
+      var events = [['touchstart', start], ['touchmove', move], ['touchend', tap], ['click', tap]];
+      cancelAuto = function () { off = true; events.forEach(function (v) { document.removeEventListener(v[0], v[1], true); }); };
+      function arm() { if (!off) events.forEach(function (v) { document.addEventListener(v[0], v[1], true); }); }
+      var p;
+      try { p = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=').play(); } catch (e) { arm(); return; }
+      if (p && p.then) p.then(function () { if (!off) run(); }, arm); else arm();
+    }
     // Booking requests: open days and hours, and the requests still ahead. Answering happens on each request's own page.
     function bookingCard(d) {
       var bk = d.booking, s = bk.settings, c = el('section', 'card'); c.id = 'booking'; c.appendChild(el('h2', '', d.green_on ? 'Booking requests' : 'Yellow Tello: Booking requests'));
@@ -187,10 +213,49 @@
     // Reviews come with Green Tello.
     function reviewsCard(d) {
       var card = el('section', 'card'); card.id = 'reviews'; card.appendChild(el('h2', '', 'Reviews'));
-      card.appendChild(el('p', 'small-note', 'Ask finished customers for a Google review by email, add customers you already have, and get a reply drafted for reviews you receive. Nothing is sent until you tap Send. Included in your Green Tello.'));
+      card.appendChild(el('p', 'small-note', 'Ask finished customers for a Google review by email, add customers you already have, and get a reply drafted for reviews you receive. Nothing is sent until you tap Send. ' + (d.green_on ? 'Included in your Green Tello.' : 'Part of Green Tello, $' + d.price + ' a month after 7 days free.')));
+      if (!d.green_on) return card;
       var row = el('div', 'row'), op = el('a', 'btn small', 'Open Reviews'); op.href = '/business/reviews?t=' + encodeURIComponent(tok); row.appendChild(op);
       card.appendChild(row);
       return card;
+    }
+
+    // Blue Tello tester: included in Yellow Tello (and Green, which includes Yellow). No separate checkout.
+    function blueCard(d) {
+      var card = el('section', 'card'); card.id = 'blue'; card.appendChild(el('h2', '', 'Blue Tello: real-people testing'));
+      var on = d.yellow_on || d.green_on;
+      card.appendChild(el('p', 'small-note', 'Send real people a simple step-by-step test of your app or business. They tap answers, Tello totals a score out of 100, and they send you the review card. ' + (d.green_on ? 'Included in your Green Tello.' : on ? 'Included in your Yellow Tello.' : 'Included in Yellow Tello, $' + (d.yellow_price || 9) + ' a month, with Google reviews. No separate Blue checkout.')));
+      var note = el('p', 'err', '');
+      if (!on) {
+        if (d.billing_on) {
+          var st = el('button', 'btn small', 'Start Yellow Tello, $' + (d.yellow_price || 9) + ' a month'); st.type = 'button';
+          st.addEventListener('click', function () { st.disabled = true; api('/yellow-checkout', 'POST', {}).then(function (j) { if (j.url) location.href = j.url; else load(); }).catch(function (e) { st.disabled = false; note.textContent = e.message; }); });
+          card.appendChild(st);
+        }
+        card.appendChild(note); return card;
+      }
+      function inp(label, ph, val) { var i = el('input'); i.type = 'text'; i.placeholder = ph; i.value = val || ''; i.style.flex = '1'; card.appendChild(field(label, i)); return i; }
+      var appI = inp('What are they testing?', 'Your app or business name', d.business);
+      var taskI = inp('One task for the tester', 'For example: find the price and start signup', '');
+      var urlI = inp('Link to open (optional)', 'https://...', '');
+      var out = el('input'); out.type = 'text'; out.readOnly = true; out.style.flex = '1'; out.setAttribute('aria-label', 'Your Blue Tello test link');
+      function draw() {
+        var q = new URLSearchParams(); if (appI.value.trim()) q.set('app', appI.value.trim()); if (taskI.value.trim()) q.set('task', taskI.value.trim());
+        if (/^https:\/\//.test(urlI.value.trim())) q.set('url', urlI.value.trim());
+        out.value = 'https://tello.live/tester' + (q.toString() ? '?' + q.toString() : '');
+      }
+      [appI, taskI, urlI].forEach(function (i) { i.addEventListener('input', draw); }); draw();
+      var r = el('div', 'row'); r.appendChild(out);
+      var cp = el('button', 'btn small', 'Copy test link'); cp.type = 'button';
+      cp.addEventListener('click', function () { if (navigator.clipboard) { navigator.clipboard.writeText(out.value); cp.textContent = 'Copied'; } });
+      r.appendChild(cp); card.appendChild(r);
+      card.appendChild(el('p', 'small-note', 'Send that link to people you know. Reward is for their time and proof, never for a positive score.'));
+      if (d.yellow_on && !d.green_on) {
+        var mg = el('button', 'btn small ghost', 'Manage Yellow billing'); mg.type = 'button';
+        mg.addEventListener('click', function () { api('/yellow-portal', 'POST', {}).then(function (j) { if (j.url) location.href = j.url; }).catch(function (e) { note.textContent = e.message; }); });
+        card.appendChild(mg);
+      }
+      card.appendChild(note); return card;
     }
     function greenCard(d) {
       var card = el('section', 'card'); card.id = 'green'; card.appendChild(el('h2', '', 'Green Tello'));
@@ -228,19 +293,35 @@
       var form = el('form', 'row'), ta = el('input'); ta.type = 'text'; ta.maxLength = 1500; ta.placeholder = 'Ask Tello, for example: who is waiting for a reply?'; ta.style.flex = '1'; ta.setAttribute('aria-label', 'Ask Tello');
       var sendB = el('button', 'btn small', 'Send'); sendB.type = 'submit';
       form.appendChild(ta); form.appendChild(sendB);
-      function ask(text) {
+      // Tello's voice in this chat: the mic answers out loud; "Voice on" also reads typed answers. The player is opened
+      // at the tap itself, because phones will not start sound that begins after the reply arrives.
+      var canTalk = !!window.ECTelloTalk, micVoice = null;
+      function chatVoice() { return pref('tello_owner_voice', 'on') === 'on'; }
+      function ask(text, fromMic) {
         text = (text || '').trim(); if (!text) return;
+        var voice = fromMic ? micVoice : (canTalk && chatVoice() ? ECTelloTalk.stream(null) : null);
+        micVoice = null;
         var hist = gMsgs.map(function (m) { return { role: m.who === 'me' ? 'user' : 'assistant', content: m.text }; });
         gMsgs.push({ who: 'me', text: text }); bubble('me', text); ta.value = ''; sendB.disabled = true; note.textContent = '';
         var wait = bubble('tello', 'Thinking...');
         api('/tello', 'POST', { message: text, history: hist }).then(function (j) {
           wait.remove(); sendB.disabled = false;
+          if (voice) voice.end(noContacts(j.reply + (j.action ? ' Tap Confirm to go ahead.' : '')));
           var tm = { who: 'tello', text: j.reply, action: j.action || null }; gMsgs.push(tm); bubble('tello', j.reply); if (j.action) actionCard(j.action, tm);
-        }).catch(function (e) { wait.remove(); sendB.disabled = false; note.textContent = e.message; });
+        }).catch(function (e) { if (voice) voice.stop(); wait.remove(); sendB.disabled = false; note.textContent = e.message; });
       }
       form.addEventListener('submit', function (e) { e.preventDefault(); ask(ta.value); });
       var qp = el('div', 'row');
       ['Who is waiting for a reply?', 'What should I do today?', 'Draft a reply to my newest lead'].forEach(function (q) { var x = el('button', 'btn small ghost', q); x.type = 'button'; x.addEventListener('click', function () { ask(q); }); qp.appendChild(x); });
+      if (canTalk) {
+        ECTelloTalk.attach({ form: form, input: ta, submit: function (t) { ask(t, true); } });
+        var mic = form.querySelector('.tt-mic');
+        if (mic) mic.addEventListener('click', function () { if (mic.classList.contains('on')) micVoice = ECTelloTalk.stream(null); });
+        var vt = el('button', 'btn small ghost', ''); vt.type = 'button';
+        var paint = function () { vt.textContent = chatVoice() ? 'Voice on' : 'Voice off'; vt.setAttribute('aria-pressed', String(chatVoice())); };
+        vt.addEventListener('click', function () { setPref('tello_owner_voice', chatVoice() ? 'off' : 'on'); if (!chatVoice()) ECTelloTalk.stop(); paint(); });
+        paint(); qp.appendChild(vt);
+      }
       card.appendChild(form); card.appendChild(qp); card.appendChild(note); return card;
     }
     var offerShown = false;
@@ -248,7 +329,7 @@
       if (offerShown || d.green_on || !d.billing_on) return; offerShown = true;
       var back = el('div'); back.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50';
       var box = el('div'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Green Tello');
-      box.style.cssText = 'background:var(--paper,#fff);color:inherit;border-radius:16px;max-width:420px;width:100%;padding:1.2rem 1.3rem;box-shadow:0 20px 60px rgba(0,0,0,.35)';
+      box.style.cssText = 'background:var(--card,#0d1c4d);color:#fff;border:1px solid var(--line,#243579);border-radius:16px;max-width:420px;width:100%;padding:1.2rem 1.3rem;box-shadow:0 20px 60px rgba(0,0,0,.35)';
       box.appendChild(el('h2', '', 'Meet Green Tello'));
       box.appendChild(el('p', 'small-note', 'Your chat, opening greeting and daily briefing on this page are free; Tello emails you in the morning when someone is waiting. Green Tello is your private assistant: it knows your private notes and sees every lead, drafts replies in your voice, and emails a lead or marks it done only after you tap Confirm.'));
       box.appendChild(el('p', 'small-note', '$' + d.price + ' a month after 7 days free. A card is needed to start, and you can cancel any time.'));
@@ -263,13 +344,15 @@
     }
     function render() {
       app.textContent = '';
+      cancelAuto();
       setTimeout(function () { greenOffer(data); }, 1200);
       var d = data, msg = el('p', 'err', ''); msg.id = 'msg';
+      var today = el('section', 'card'); today.id = 'today'; today.appendChild(el('h2', '', 'Today with Tello')); app.appendChild(today);
       app.appendChild(greenCard(d));
       app.appendChild(reviewsCard(d));
+      app.appendChild(blueCard(d));
       if (d.booking) app.appendChild(bookingCard(d));
-      var today = el('section', 'card'); today.appendChild(el('h2', '', 'Today with Tello'));
-      var tBody = el('div'); tBody.appendChild(el('p', 'small-note', 'Loading...')); today.appendChild(tBody); app.appendChild(today);
+      var tBody = el('div'); tBody.appendChild(el('p', 'small-note', 'Loading...')); today.appendChild(tBody);
       api('/today', 'GET').then(function (t) {
         tBody.textContent = '';
         function track(e) { try { fetch('/api/biz/manage/event', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: tok, e: e }) }); } catch (x) {} }
@@ -284,11 +367,15 @@
         function stopTalk() { speaking = false; sp.textContent = 'Hear Tello'; }
         function talk(text) {
           if (lunch) track('lunch_heard');
+          text = noContacts(text);
           if (window.ECTelloTalk) { speaking = true; sp.textContent = 'Stop'; ECTelloTalk.speak(text, null, { onEnd: stopTalk }); }
           else if ('speechSynthesis' in window) { var u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.onend = u.onerror = stopTalk; speaking = true; sp.textContent = 'Stop'; speechSynthesis.cancel(); speechSynthesis.speak(u); }
         }
-        sp.addEventListener('click', function () { if (speaking) { if (window.ECTelloTalk) ECTelloTalk.stop(); else speechSynthesis.cancel(); stopTalk(); return; } talk(speech); });
+        sp.addEventListener('click', function () { cancelAuto(); if (speaking) { if (window.ECTelloTalk) ECTelloTalk.stop(); else speechSynthesis.cancel(); stopTalk(); return; } setPref(briefKey, '1'); if (lunch) setPref(lunchKey, '1'); talk(speech); });
         tr.appendChild(sp); tBody.appendChild(tr);
+        var sl = el('label', 'tick'), sw = el('input'); sw.type = 'checkbox'; sw.checked = pref('tello_brief_voice', 'on') === 'on';
+        sl.appendChild(sw); sl.appendChild(document.createTextNode(' Tello speaks my briefing when I open this page')); tBody.appendChild(sl);
+        sw.addEventListener('change', function () { setPref('tello_brief_voice', sw.checked ? 'on' : 'off'); if (!sw.checked) { cancelAuto(); if (window.ECTelloTalk) ECTelloTalk.stop(); stopTalk(); } });
         if (lunch) {
           var lb = el('div', 'lunch'), lq = el('p', '', lunchSay()); lb.appendChild(el('h3', '', 'Lunch with Tello')); lb.appendChild(lq);
           var ll = el('label', '', 'What do you feel like?'), li = el('input'); li.type = 'text'; li.maxLength = 40; li.placeholder = 'tacos, pho, salad...'; li.value = fav === 'lunch' ? '' : fav; ll.appendChild(li); lb.appendChild(ll);
@@ -298,11 +385,16 @@
           function paintLinks() { var q = li.value.trim() || 'lunch'; anchors.forEach(function (a, i) { a.href = links[i][1](q); }); }
           li.addEventListener('input', function () { fav = li.value.trim() || 'lunch'; try { localStorage.setItem('tello_lunch_fav', fav); } catch (e) {} lq.textContent = lunchSay(); speech = t.speech + ' ' + lunchSay(); paintLinks(); });
           paintLinks(); lb.appendChild(lr); lb.appendChild(el('p', 'small-note', 'You order and pay in the app you pick. Tello never sees your card.')); tBody.appendChild(lb);
-          // Say it out loud once a day when the page opens at lunch time (browsers may block sound until you tap; Hear Tello always works).
-          var dayKey = 'tello_lunch_said_' + new Date().toDateString(), said = false;
-          try { said = !!localStorage.getItem(dayKey); localStorage.setItem(dayKey, '1'); } catch (e) {}
-          if (!said) talk(lunchSay());
         }
+        // Tello speaks the briefing the first time the page is opened each day. At lunch time the lunch line goes with it,
+        // or is said on its own if the briefing was already spoken.
+        var briefKey = 'tello_brief_said_' + d.business + '_' + new Date().toDateString(), lunchKey = 'tello_lunch_said_' + new Date().toDateString();
+        var first = !pref(briefKey, ''), lunchDue = lunch && !pref(lunchKey, '');
+        if (sw.checked && (first || lunchDue)) speakOnOpen(function () {
+          if (first) setPref(briefKey, '1');
+          if (lunch) setPref(lunchKey, '1');
+          talk(first ? speech : lunchSay());
+        });
         if (t.open.length) { var h = el('p', 'small-note', 'Waiting for a reply'); h.style.marginTop = '1rem'; tBody.appendChild(h); }
         t.open.forEach(function (o) {
           var x = el('div', 'lead'); x.appendChild(el('b', '', o.contact)); x.appendChild(el('small', '', (o.name ? o.name + ' - ' : '') + fmt(o.created_at) + (o.waiting ? ' - waiting more than a day' : '')));
@@ -329,7 +421,7 @@
       var ow = el('section', 'card'); ow.appendChild(el('h2', '', 'Your website'));
       var st = d.site || { exists: false, published: false, url: '' };
       ow.appendChild(el('p', 'small-note', st.published
-        ? 'Your one-page website is live, built from the notes below, with your Tello chat on it. Edit the notes and save; the site updates itself.'
+        ? (st.built ? 'Your website from the builder is live, with your Tello chat on it. To change it, use Build a full multi-page website below, then publish again.' : 'Your one-page website is live, built from the notes below, with your Tello chat on it. Edit the notes and save; the site updates itself.')
         : 'Build a one-page website from the notes below, with your Tello chat on it. Free. You can also download it as one plain HTML file and host it anywhere: you own it, no lock-in.'));
       if (st.published) ow.appendChild(copyBox(st.url));
       var wr = el('div', 'row'), wmsg = el('p', 'small-note', '');
@@ -337,10 +429,10 @@
         x.addEventListener('click', function () { x.disabled = true; api(path, 'POST', {}).then(load).catch(function (e) { x.disabled = false; wmsg.textContent = e.message; wmsg.className = 'err'; }); }); wr.appendChild(x); return x; }
       if (!st.published) wbtn(st.exists ? 'Publish my website' : 'Build and publish my website', '/site-publish');
       else { var op = el('a', 'btn small', 'Open my website'); op.href = st.url; op.target = '_blank'; op.rel = 'noopener'; wr.appendChild(op); wbtn('Unpublish', '/site-unpublish', true); }
-      var dl = el('a', 'btn small ghost', 'Download my website (HTML)'); dl.href = '/api/biz/manage/site-download?t=' + encodeURIComponent(tok); wr.appendChild(dl);
+      var dl = el('a', 'btn small ghost', 'Download my website (HTML)'); dl.href = '/api/biz/manage/site-download?t=' + encodeURIComponent(tok); if (!(st.published && st.built)) wr.appendChild(dl);
       if (st.exists) wbtn('Delete website', '/site-delete', true);
       var bid = String(d.chat_url || '').split('/').pop();
-      if (/^[a-f0-9]{10}$/.test(bid)) { var mp = el('a', 'btn small ghost', 'Build a full multi-page website'); mp.href = '/builder?tello=' + bid; wr.appendChild(mp); }
+      if (/^[a-f0-9]{10}$/.test(bid)) { var mp = el('a', 'btn small ghost', 'Build a full multi-page website'); mp.href = '/builder?tello=' + bid + '#key=' + tok; wr.appendChild(mp); }
       ow.appendChild(wr); ow.appendChild(wmsg); app.appendChild(ow);
 
       if (d.unanswered && d.unanswered.length) {
