@@ -5,6 +5,7 @@ import { claudeReply, type HubEnv } from "./tello-hub";
 import { logEmail } from "./email-log";
 import { emailOf } from "./contact";
 import { looksLikePhi, scrubPhiText, PHI_REFUSAL } from "./no-phi";
+import { ensureNeedsTables, ownerNeeds, snippetOf } from "./owner-today";
 
 interface GreenBot { id: string; business: string; facts: string; owner_email: string; status: string }
 interface GreenEnv { DB: D1Database }
@@ -124,25 +125,32 @@ export async function handleGreen(env: GreenEnv, bot: GreenBot, sub: string, bod
   return json({ success: true, message: `Sent to ${emailOf(lead.contact)} and marked as done.` });
 }
 
-/** Morning briefing email for every Tello owner, free chat and Green Tello alike: who is still waiting for a reply. Sent once a day, only when someone is waiting. No AI cost. */
+/** Morning email for every Tello owner, free chat and Green Tello alike: what needs them today. Sent once a day, only when something does. No AI cost. */
 export async function runGreenBriefings(env: GreenEnv, notify: Notify, origin: string, now = new Date()): Promise<number> {
-  const day = "brief-" + now.toISOString().slice(0, 10);
-  const bots = (await env.DB.prepare("SELECT id, business, owner_email, owner_name, manage_token, status FROM biz_bots WHERE id NOT IN (SELECT bot_id FROM biz_usage WHERE day = ? OR day = 'brief-off') AND EXISTS (SELECT 1 FROM biz_leads l LEFT JOIN biz_lead_done d ON d.lead_id = l.id WHERE l.bot_id = biz_bots.id AND d.lead_id IS NULL) LIMIT 500").bind(day).all<{ id: string; business: string; owner_email: string; owner_name: string; manage_token: string; status: string }>()).results || [];
+  const day = "brief-" + now.toISOString().slice(0, 10), weekAgo = new Date(now.getTime() - 7 * 86400e3).toISOString();
+  await ensureNeedsTables(env.DB);
+  const bots = (await env.DB.prepare("SELECT id, business, owner_email, owner_name, manage_token, status FROM biz_bots WHERE id NOT IN (SELECT bot_id FROM biz_usage WHERE day = ? OR day = 'brief-off') AND (EXISTS (SELECT 1 FROM biz_leads l LEFT JOIN biz_lead_done d ON d.lead_id = l.id WHERE l.bot_id = biz_bots.id AND d.lead_id IS NULL) OR EXISTS (SELECT 1 FROM biz_bookings k WHERE k.bot_id = biz_bots.id AND k.status = 'requested') OR EXISTS (SELECT 1 FROM biz_unanswered u WHERE u.bot_id = biz_bots.id AND u.created_at > ?)) LIMIT 500").bind(day, weekAgo).all<{ id: string; business: string; owner_email: string; owner_name: string; manage_token: string; status: string }>()).results;
   let sent = 0;
   for (const b of bots) {
     try {
-      const leads = await openLeads(env, b.id);
-      if (!leads.length) continue;
+      const need = await ownerNeeds(env.DB, b.id, now.getTime());
+      const total = need.leads.length + need.bookings.length + need.questions.length;
+      if (!total) continue;
+      const items: { title: string; detail: string; urgent: boolean; url?: string }[] = [
+        ...need.bookings.slice(0, 5).map((k) => ({ title: `Booking request: ${k.name}, ${k.when}`, detail: "Confirm it, suggest another time or decline.", urgent: true, url: k.url })),
+        ...need.leads.slice(0, 8).map((l) => ({ title: `Waiting for a reply: ${l.name || l.contact}`, detail: `"${snippetOf(l.message)}" Reach them at ${l.contact}.`, urgent: now.getTime() - Date.parse(l.created_at) > 86400e3 })),
+        ...need.questions.slice(0, 3).map((q) => ({ title: `Tello couldn't answer: "${q}"`, detail: "Add the answer on your page so Tello knows next time.", urgent: false })),
+      ];
+      const more = total - items.length;
       const first = (b.owner_name || "").split(" ")[0] || "there", link = `${origin}/business/manage?t=${b.manage_token}`;
-      // Free-chat owners get the same briefing; the reply button and the footer name only what they have.
       const stop = `${origin}/api/biz/manage/briefing?t=${b.manage_token}&off=1`;
-      const paid = ["active", "trialing", "past_due"].includes(b.status), cta = paid ? "Ask Tello to reply" : "See who is waiting", who = paid ? "Green Tello" : "Tello";
-      const subject = `Tello: ${leads.length === 1 ? "1 person is" : leads.length + " people are"} waiting to hear from ${b.business}`;
-      const items = leads.slice(0, 8);
-      const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;color:#1a1a1a"><p style="font-size:16px">Good morning, ${esc(first)}. Here is who is waiting for a reply.</p>`
-        + items.map((l) => `<div style="border-left:3px solid #123a30;padding:6px 12px;margin:10px 0"><strong>${esc(l.name || "No name")}</strong> <span style="color:#6b7280">${esc(l.contact)}</span><br><span style="color:#4b5563">${esc(one(l.message, 160))}</span></div>`).join("")
-        + `<p><a href="${link}" style="display:inline-block;background:#123a30;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:700">${cta}</a></p><p style="color:#6b7280;font-size:12px">${who}, the assistant for ${esc(b.business)}. Tello can be wrong, so check anything that matters. <a href="${stop}" style="color:#6b7280">Stop these morning emails</a>.</p></div>`;
-      const text = `Good morning, ${first}. Here is who is waiting for a reply.\n\n` + items.map((l) => `- ${l.name || "No name"} (${l.contact}): ${one(l.message, 160)}`).join("\n") + `\n\n${cta}: ${link}\n\nStop these morning emails: ${stop}`;
+      const who = ["active", "trialing", "past_due"].includes(b.status) ? "Green Tello" : "Tello";
+      const subject = `Tello: ${total === 1 ? "1 thing needs" : total + " things need"} you at ${b.business} today`;
+      const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;color:#1a1a1a"><p style="font-size:16px">Good morning, ${esc(first)}. Here's what needs you today.</p>`
+        + items.map((i) => `<div style="border-left:3px solid ${i.urgent ? "#b45309" : "#123a30"};padding:6px 12px;margin:10px 0"><strong>${esc(i.title)}</strong><br><span style="color:#4b5563">${esc(i.detail)}</span>${i.url ? `<br><a href="${i.url}" style="color:#123a30;font-weight:700">Answer this request</a>` : ""}</div>`).join("")
+        + (more > 0 ? `<p>And ${more} more on your page.</p>` : "")
+        + `<p><a href="${link}" style="display:inline-block;background:#123a30;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:700">Open my page</a></p><p style="color:#6b7280;font-size:12px">${who}, the assistant for ${esc(b.business)}. Tello can be wrong, so check anything that matters. <a href="${stop}" style="color:#6b7280">Stop these morning emails</a>.</p></div>`;
+      const text = `Good morning, ${first}. Here's what needs you today.\n\n` + items.map((i) => `- ${i.title}\n  ${i.detail}${i.url ? "\n  Answer: " + i.url : ""}`).join("\n") + (more > 0 ? `\n\nAnd ${more} more on your page.` : "") + `\n\nOpen my page: ${link}\n\nStop these morning emails: ${stop}`;
       const okBrief = await notify(b.owner_email, subject, html, text);
       await logEmail(env.DB, b.id, "briefing", !!okBrief);
       if (okBrief) { await env.DB.prepare("INSERT OR IGNORE INTO biz_usage (bot_id, day, n) VALUES (?, ?, 1)").bind(b.id, day).run(); sent++; }
