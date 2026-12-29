@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tello Tester — Test it. Tap answers. Done.</title>
-<meta name="description" content="Real people test an app or business website step by step with simple tap answers. Tello totals the score and makes a review card.">
+<title>Blue Tello · Tello Tester — Test it. Tap answers. Done.</title>
+<meta name="description" content="Blue Tello is Tello Tester: real people test an app or business website step by step with simple tap answers. Tello totals the score and makes a review card.">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://tello.live/tester">
 <style>
@@ -15,20 +15,20 @@
   .logo{font-weight:800;letter-spacing:.04em}
   .pill{background:#12365e;color:#bfe9d8;border:1px solid #24507f;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700}
   .bar{height:10px;background:#12365e;border-radius:999px;overflow:hidden;margin:14px 0 8px}
-  .fill{height:100%;width:0;background:#35e0b0;border-radius:999px;transition:width .25s ease}
+  .fill{height:100%;width:0;background:#38bdf8;border-radius:999px;transition:width .25s ease}
   .step{color:#9fc3e8;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
   h1{font-size:34px;line-height:1.08;margin:10px 0 10px}
   p{color:#c7daf2;font-size:17px;line-height:1.45}
   .card{background:#0c2545;border:1px solid #1d4775;border-radius:22px;padding:20px;margin-top:16px;box-shadow:0 18px 40px rgba(0,0,0,.25)}
-  .task{background:#0a3d34;border:1px solid #1d7a63;border-radius:16px;padding:14px 16px;color:#d9fff2;font-size:16px;line-height:1.45}
+  .task{background:#0b2f52;border:1px solid #2563eb;border-radius:16px;padding:14px 16px;color:#dbeafe;font-size:16px;line-height:1.45}
   .choices{display:grid;gap:12px;margin-top:18px}
   button.choice{appearance:none;border:2px solid #24507f;background:#102f55;color:#f4f8ff;border-radius:18px;padding:18px 16px;font-size:18px;font-weight:750;text-align:left;cursor:pointer;min-height:64px}
   button.choice small{display:block;font-size:14px;font-weight:500;color:#a9c6e6;margin-top:4px;line-height:1.35}
-  button.choice:active,button.choice.selected{border-color:#35e0b0;background:#0a3d34}
+  button.choice:active,button.choice.selected{border-color:#38bdf8;background:#0b2f52}
   .nav{display:flex;gap:12px;margin-top:20px}
   .btn{flex:1;border:0;border-radius:999px;padding:16px 18px;font-size:17px;font-weight:800;cursor:pointer}
-  .primary{background:#35e0b0;color:#04251c}
-  .ghost{background:transparent;color:#bfe9d8;border:2px solid #24507f}
+  .primary{background:#38bdf8;color:#041e33}
+  .ghost{background:transparent;color:#bae6fd;border:2px solid #24507f}
   .btn:disabled{opacity:.45;cursor:not-allowed}
   .score{font-size:64px;font-weight:900;line-height:1;margin:8px 0}
   .score span{font-size:24px;color:#9fc3e8}
@@ -36,12 +36,12 @@
   .row b{text-align:right}
   .note{font-size:13px;color:#8fb0d4;line-height:1.45;margin-top:16px}
   .hidden{display:none}
-  a{color:#35e0b0;font-weight:800}
+  a{color:#38bdf8;font-weight:800}
 </style>
 </head>
 <body>
 <main class="wrap">
-  <div class="brand"><a class="logo" href="/" style="color:#f4f8ff;text-decoration:none">TELLO TESTER</a><div class="pill">Real people · honest cards</div></div>
+  <div class="brand"><a class="logo" href="/" style="color:#f4f8ff;text-decoration:none"><span style="color:#38bdf8">BLUE</span> TELLO</a><div class="pill">Tello Tester · honest cards</div></div>
   <div class="bar" aria-hidden="true"><div class="fill" id="fill"></div></div>
   <div class="step" id="stepLabel">Start</div>
   <section class="card" id="screen"></section>
@@ -141,7 +141,7 @@ function result(){
     <p class="note" id="copied"></p>`;
 }
 async function copyCard(total){
-  const text = `Tello Tester review card${appName ? ' — ' + appName : ''}\nScore: ${total}/100\nTester: ${answers.who?.label}\nTask: ${answers.task?.label}\nWould use: ${answers.use?.label}\nWould pay: ${answers.pay?.label}\nMost confusing: ${answers.confusing?.label}\nOne fix: ${answers.fix?.label}`;
+  const text = `Blue Tello · Tello Tester review card${appName ? ' — ' + appName : ''}\nScore: ${total}/100\nTester: ${answers.who?.label}\nTask: ${answers.task?.label}\nWould use: ${answers.use?.label}\nWould pay: ${answers.pay?.label}\nMost confusing: ${answers.confusing?.label}\nOne fix: ${answers.fix?.label}`;
   try{ await navigator.clipboard.writeText(text); document.getElementById('copied').textContent='Copied. You can paste it to the owner.'; }
   catch(e){ document.getElementById('copied').textContent=text; }
 }
