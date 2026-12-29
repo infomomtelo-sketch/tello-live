@@ -156,6 +156,32 @@
     }
     function fmt(d) { try { return new Date(d).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }); } catch (e) { return d; } }
     var gMsgs = [];
+    // Phone numbers and email addresses stay on screen: they are never read aloud or sent to the voice service.
+    function noContacts(s) {
+      return String(s || '').replace(/[^\s@,]+@[^\s@,]+\.[a-z]{2,}/gi, 'their email')
+        .replace(/(\+?1[\s.-]?)?(\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b|\b\d{3}[\s.-]\d{4}\b/g, 'their number');
+    }
+    function pref(key, fallback) { try { return localStorage.getItem(key) || fallback; } catch (e) { return fallback; } }
+    function setPref(key, v) { try { localStorage.setItem(key, v); } catch (e) {} }
+    // Speaking on open: phones block sound until the page is touched, so if it cannot start now it starts at the first tap.
+    var cancelAuto = function () {};
+    function speakOnOpen(run) {
+      cancelAuto();
+      var off = false, x = 0, y = 0, moved = false;
+      function start(e) { x = e.touches[0].clientX; y = e.touches[0].clientY; moved = false; }
+      function move(e) { if (Math.abs(e.touches[0].clientX - x) > 10 || Math.abs(e.touches[0].clientY - y) > 10) moved = true; }
+      function tap(e) {
+        if (e.type === 'touchend' && moved) return;
+        if (e.target.closest && e.target.closest('a,button,input,select,textarea,label,summary,[role=dialog]')) return;
+        cancelAuto(); run();
+      }
+      var events = [['touchstart', start], ['touchmove', move], ['touchend', tap], ['click', tap]];
+      cancelAuto = function () { off = true; events.forEach(function (v) { document.removeEventListener(v[0], v[1], true); }); };
+      function arm() { if (!off) events.forEach(function (v) { document.addEventListener(v[0], v[1], true); }); }
+      var p;
+      try { p = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=').play(); } catch (e) { arm(); return; }
+      if (p && p.then) p.then(function () { if (!off) run(); }, arm); else arm();
+    }
     // Booking requests: open days and hours, and the requests still ahead. Answering happens on each request's own page.
     function bookingCard(d) {
       var bk = d.booking, s = bk.settings, c = el('section', 'card'); c.id = 'booking'; c.appendChild(el('h2', '', d.green_on ? 'Booking requests' : 'Yellow Tello: Booking requests'));
@@ -228,19 +254,35 @@
       var form = el('form', 'row'), ta = el('input'); ta.type = 'text'; ta.maxLength = 1500; ta.placeholder = 'Ask Tello, for example: who is waiting for a reply?'; ta.style.flex = '1'; ta.setAttribute('aria-label', 'Ask Tello');
       var sendB = el('button', 'btn small', 'Send'); sendB.type = 'submit';
       form.appendChild(ta); form.appendChild(sendB);
-      function ask(text) {
+      // Tello's voice in this chat: the mic answers out loud; "Voice on" also reads typed answers. The player is opened
+      // at the tap itself, because phones will not start sound that begins after the reply arrives.
+      var canTalk = !!window.ECTelloTalk, micVoice = null;
+      function chatVoice() { return pref('tello_owner_voice', 'off') === 'on'; }
+      function ask(text, fromMic) {
         text = (text || '').trim(); if (!text) return;
+        var voice = fromMic ? micVoice : (canTalk && chatVoice() ? ECTelloTalk.stream(null) : null);
+        micVoice = null;
         var hist = gMsgs.map(function (m) { return { role: m.who === 'me' ? 'user' : 'assistant', content: m.text }; });
         gMsgs.push({ who: 'me', text: text }); bubble('me', text); ta.value = ''; sendB.disabled = true; note.textContent = '';
         var wait = bubble('tello', 'Thinking...');
         api('/tello', 'POST', { message: text, history: hist }).then(function (j) {
           wait.remove(); sendB.disabled = false;
+          if (voice) voice.end(noContacts(j.reply + (j.action ? ' Tap Confirm to go ahead.' : '')));
           var tm = { who: 'tello', text: j.reply, action: j.action || null }; gMsgs.push(tm); bubble('tello', j.reply); if (j.action) actionCard(j.action, tm);
-        }).catch(function (e) { wait.remove(); sendB.disabled = false; note.textContent = e.message; });
+        }).catch(function (e) { if (voice) voice.stop(); wait.remove(); sendB.disabled = false; note.textContent = e.message; });
       }
       form.addEventListener('submit', function (e) { e.preventDefault(); ask(ta.value); });
       var qp = el('div', 'row');
       ['Who is waiting for a reply?', 'What should I do today?', 'Draft a reply to my newest lead'].forEach(function (q) { var x = el('button', 'btn small ghost', q); x.type = 'button'; x.addEventListener('click', function () { ask(q); }); qp.appendChild(x); });
+      if (canTalk) {
+        ECTelloTalk.attach({ form: form, input: ta, submit: function (t) { ask(t, true); } });
+        var mic = form.querySelector('.tt-mic');
+        if (mic) mic.addEventListener('click', function () { if (mic.classList.contains('on')) micVoice = ECTelloTalk.stream(null); });
+        var vt = el('button', 'btn small ghost', ''); vt.type = 'button';
+        var paint = function () { vt.textContent = chatVoice() ? 'Voice on' : 'Voice off'; vt.setAttribute('aria-pressed', String(chatVoice())); };
+        vt.addEventListener('click', function () { setPref('tello_owner_voice', chatVoice() ? 'off' : 'on'); if (!chatVoice()) ECTelloTalk.stop(); paint(); });
+        paint(); qp.appendChild(vt);
+      }
       card.appendChild(form); card.appendChild(qp); card.appendChild(note); return card;
     }
     var offerShown = false;
@@ -263,13 +305,14 @@
     }
     function render() {
       app.textContent = '';
+      cancelAuto();
       setTimeout(function () { greenOffer(data); }, 1200);
       var d = data, msg = el('p', 'err', ''); msg.id = 'msg';
+      var today = el('section', 'card'); today.id = 'today'; today.appendChild(el('h2', '', 'Today with Tello')); app.appendChild(today);
       app.appendChild(greenCard(d));
       app.appendChild(reviewsCard(d));
       if (d.booking) app.appendChild(bookingCard(d));
-      var today = el('section', 'card'); today.appendChild(el('h2', '', 'Today with Tello'));
-      var tBody = el('div'); tBody.appendChild(el('p', 'small-note', 'Loading...')); today.appendChild(tBody); app.appendChild(today);
+      var tBody = el('div'); tBody.appendChild(el('p', 'small-note', 'Loading...')); today.appendChild(tBody);
       api('/today', 'GET').then(function (t) {
         tBody.textContent = '';
         function track(e) { try { fetch('/api/biz/manage/event', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: tok, e: e }) }); } catch (x) {} }
@@ -284,11 +327,15 @@
         function stopTalk() { speaking = false; sp.textContent = 'Hear Tello'; }
         function talk(text) {
           if (lunch) track('lunch_heard');
+          text = noContacts(text);
           if (window.ECTelloTalk) { speaking = true; sp.textContent = 'Stop'; ECTelloTalk.speak(text, null, { onEnd: stopTalk }); }
           else if ('speechSynthesis' in window) { var u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.onend = u.onerror = stopTalk; speaking = true; sp.textContent = 'Stop'; speechSynthesis.cancel(); speechSynthesis.speak(u); }
         }
-        sp.addEventListener('click', function () { if (speaking) { if (window.ECTelloTalk) ECTelloTalk.stop(); else speechSynthesis.cancel(); stopTalk(); return; } talk(speech); });
+        sp.addEventListener('click', function () { cancelAuto(); if (speaking) { if (window.ECTelloTalk) ECTelloTalk.stop(); else speechSynthesis.cancel(); stopTalk(); return; } talk(speech); });
         tr.appendChild(sp); tBody.appendChild(tr);
+        var sl = el('label', 'tick'), sw = el('input'); sw.type = 'checkbox'; sw.checked = pref('tello_brief_voice', 'on') === 'on';
+        sl.appendChild(sw); sl.appendChild(document.createTextNode(' Tello speaks my briefing when I open this page')); tBody.appendChild(sl);
+        sw.addEventListener('change', function () { setPref('tello_brief_voice', sw.checked ? 'on' : 'off'); if (!sw.checked) { cancelAuto(); if (window.ECTelloTalk) ECTelloTalk.stop(); stopTalk(); } });
         if (lunch) {
           var lb = el('div', 'lunch'), lq = el('p', '', lunchSay()); lb.appendChild(el('h3', '', 'Lunch with Tello')); lb.appendChild(lq);
           var ll = el('label', '', 'What do you feel like?'), li = el('input'); li.type = 'text'; li.maxLength = 40; li.placeholder = 'tacos, pho, salad...'; li.value = fav === 'lunch' ? '' : fav; ll.appendChild(li); lb.appendChild(ll);
@@ -298,11 +345,16 @@
           function paintLinks() { var q = li.value.trim() || 'lunch'; anchors.forEach(function (a, i) { a.href = links[i][1](q); }); }
           li.addEventListener('input', function () { fav = li.value.trim() || 'lunch'; try { localStorage.setItem('tello_lunch_fav', fav); } catch (e) {} lq.textContent = lunchSay(); speech = t.speech + ' ' + lunchSay(); paintLinks(); });
           paintLinks(); lb.appendChild(lr); lb.appendChild(el('p', 'small-note', 'You order and pay in the app you pick. Tello never sees your card.')); tBody.appendChild(lb);
-          // Say it out loud once a day when the page opens at lunch time (browsers may block sound until you tap; Hear Tello always works).
-          var dayKey = 'tello_lunch_said_' + new Date().toDateString(), said = false;
-          try { said = !!localStorage.getItem(dayKey); localStorage.setItem(dayKey, '1'); } catch (e) {}
-          if (!said) talk(lunchSay());
         }
+        // Tello speaks the briefing the first time the page is opened each day. At lunch time the lunch line goes with it,
+        // or is said on its own if the briefing was already spoken.
+        var briefKey = 'tello_brief_said_' + d.business + '_' + new Date().toDateString(), lunchKey = 'tello_lunch_said_' + new Date().toDateString();
+        var first = !pref(briefKey, ''), lunchDue = lunch && !pref(lunchKey, '');
+        if (sw.checked && (first || lunchDue)) speakOnOpen(function () {
+          if (first) setPref(briefKey, '1');
+          if (lunch) setPref(lunchKey, '1');
+          talk(first ? speech : lunchSay());
+        });
         if (t.open.length) { var h = el('p', 'small-note', 'Waiting for a reply'); h.style.marginTop = '1rem'; tBody.appendChild(h); }
         t.open.forEach(function (o) {
           var x = el('div', 'lead'); x.appendChild(el('b', '', o.contact)); x.appendChild(el('small', '', (o.name ? o.name + ' - ' : '') + fmt(o.created_at) + (o.waiting ? ' - waiting more than a day' : '')));

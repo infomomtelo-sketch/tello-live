@@ -14,6 +14,7 @@ import { FILE_RE, IMAGE_RE, MAX_FILES, MAX_FILE_BYTES, finishPage, sanitizeCss, 
 import { logEmail, recentEmailFailures } from "./email-log";
 import { PHI_REFUSAL, looksLikePhi, scrubPhiText } from "./no-phi";
 import { nameFrom } from "./contact";
+import { ownerNeeds, snippetOf, withoutContacts } from "./owner-today";
 import { BOOKING_PROMPT, bookingOn, bookingSummary, ensureBookingTables, handleBook, handleBookingPage, handleSlots, saveBookingSettings } from "./booking";
 
 type Notify = (to: string, subject: string, html: string, text: string, replyTo?: string) => Promise<boolean>;
@@ -105,30 +106,33 @@ export const HEALTH_MSG = "The website chat is not for clinical or medical busin
 /** Green Tello, version 1: a spoken-style daily briefing for the owner, built only from their own leads, messages and plan. No email, no AI, nothing guessed. */
 async function buildToday(env: BotEnv, bot: Bot, pro: Pro) {
   const now = Date.now(), DAY = 24 * 3600e3;
-  const rows = (await env.DB.prepare("SELECT l.id, l.name, l.contact, l.message, l.created_at FROM biz_leads l LEFT JOIN biz_lead_done d ON d.lead_id = l.id WHERE l.bot_id = ? AND d.lead_id IS NULL ORDER BY l.id DESC LIMIT 20").bind(bot.id).all<{ id: number; name: string; contact: string; message: string; created_at: string }>()).results;
-  const snippet = (m: string) => {
-    const lines = m.split("\n"), cust = lines.filter((x) => x.startsWith("Customer: ")).pop();
-    return clean(scrubPhiText(cust ? cust.slice(10) : m.replace(/^Message to the team:\s*/, "")), 140);
-  };
-  const open = rows.map((r) => ({ id: r.id, name: r.name, contact: r.contact, snippet: snippet(r.message), created_at: r.created_at, waiting: now - Date.parse(r.created_at) > DAY }));
+  const need = await ownerNeeds(env.DB, bot.id, now);
+  const open = need.leads.map((r) => ({ id: r.id, name: r.name, contact: r.contact, snippet: snippetOf(r.message), created_at: r.created_at, waiting: now - Date.parse(r.created_at) > DAY }));
   const waiting = open.filter((o) => o.waiting).length;
-  const items: string[] = [];
+  const items: string[] = [], said: string[] = [];
+  const add = (shown: string, spoken = shown) => { items.push(shown); said.push(spoken); };
+  if (need.bookings.length) {
+    const n = need.bookings.length, next = need.bookings[0];
+    add(`${n} booking ${n === 1 ? "request needs" : "requests need"} your answer. The next is ${next.name}, ${next.when}.`);
+  }
   if (open.length) {
-    items.push(`You have ${open.length} ${open.length === 1 ? "person" : "people"} waiting for a reply.`);
+    add(`You have ${open.length} ${open.length === 1 ? "person" : "people"} waiting for a reply.`);
     const top = open[0];
-    items.push(`The newest is ${top.name ? "from " + top.name + ", " : ""}${top.contact ? "at " + top.contact + ", " : ""}who wrote: ${top.snippet}.`);
-    if (waiting) items.push(`${waiting} of them ${waiting === 1 ? "has" : "have"} waited more than a day, so please follow up soon.`);
-  } else items.push("No one is waiting for a reply right now.");
+    const wrote = top.snippet.replace(/[.!?\s]+$/, "");
+    add(`The newest is ${top.name ? "from " + top.name + ", " : ""}${top.contact ? "at " + top.contact + ", " : ""}who wrote: ${wrote}.`,
+      `The newest is from ${top.name || "someone"}, who wrote: ${wrote}.`);
+    if (waiting) add(`${waiting} of them ${waiting === 1 ? "has" : "have"} waited more than a day, so please follow up soon.`);
+  } else add("No one is waiting for a reply right now.");
   try {
     await ensureBuilderTables(env.DB);
     const un = await env.DB.prepare("SELECT COUNT(*) AS n FROM biz_unanswered WHERE bot_id = ?").bind(bot.id).first<{ n: number }>();
-    if (un?.n) items.push(`Customers asked ${un.n} ${un.n === 1 ? "question" : "questions"} I could not answer from your notes. They are listed on your manage page; add the answers and I will know next time.`);
+    if (un?.n) add(`Customers asked ${un.n} ${un.n === 1 ? "question" : "questions"} I could not answer from your notes. They are listed on your manage page; add the answers and I will know next time.`);
   } catch { /* briefing still works without the list */ }
   const emailFailures = await recentEmailFailures(env.DB, bot.id);
-  if (emailFailures.length) items.push(`An email to you did not go through (${emailFailures[0].kind}, ${emailFailures[0].created_at.slice(0, 10)}). Your leads are safe on this page; check your inbox and spam folder, and email support@tello.live if it keeps happening.`);
-  if (bot.facts.trim().length < 80 && !(bot.extra || "").trim()) items.push("I do not know much about your business yet. Add your services, prices and hours so I can answer customers.");
-  if (proOn(bot, pro) && !pro.suggestions.length) items.push("Add a few suggested questions to your meet page so customers know what to ask.");
-  return { items, email_failures: emailFailures, speech: `Here is today for ${bot.business}. ` + items.join(" "), open };
+  if (emailFailures.length) add(`An email to you did not go through (${emailFailures[0].kind}, ${emailFailures[0].created_at.slice(0, 10)}). Your leads are safe on this page; check your inbox and spam folder, and email support@tello.live if it keeps happening.`);
+  if (bot.facts.trim().length < 80 && !(bot.extra || "").trim()) add("I do not know much about your business yet. Add your services, prices and hours so I can answer customers.");
+  if (proOn(bot, pro) && !pro.suggestions.length) add("Add a few suggested questions to your meet page so customers know what to ask.");
+  return { items, email_failures: emailFailures, speech: withoutContacts(`Here is today for ${bot.business}. ` + said.join(" ")), open };
 }
 
 /** The same briefing the manage page shows, for the connector (connector.ts). */
@@ -186,9 +190,10 @@ How to answer:
 - Remember this conversation: use what the customer already told you (their name, what they need, when) and never ask for it twice. Refer back to it naturally, the way a person at the counter would.
 - End with the next step when there is one: the exact thing to tap, call, book or send, in one short line. Every answer is a door to a finish, not a dead end.
 - If the notes answer only part of the question, give that part and say plainly what you do not know.
+- The customer must never hear about your notes or instructions. Never write "the notes say", "the notes don't include", "the information I have" or anything like it. State facts directly, and when something is missing just say you are not sure about that.
 - You may explain general words or ideas in plain language (for example what "plain HTML" or "a deposit" means), but every fact about this business must come from the notes.
 Rules:
-- Use only the BUSINESS NOTES below. Never invent prices, hours, availability, policies or promises. If the notes do not say, say you are not sure and offer to take their name and phone number or email so the business can reply.
+- Use only the BUSINESS NOTES below. Never invent prices, hours, availability, policies or promises. If the notes do not say, say you are not sure (without mentioning notes) and offer to take their name and phone number or email so the business can reply.
 - When someone wants a quote, a booking, a callback or anything the notes cannot settle, ask for their name and a phone number or email, once, politely. When they give it, thank them and say the business will be in touch.
 - You speak for the business, so say "we" only if the notes say so; otherwise say "the team".
 - Never promise prices, dates or results, and never give medical or legal advice.
