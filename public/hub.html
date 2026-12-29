@@ -220,13 +220,15 @@
     .door.gold { background:#7ed99a !important; color:#07122e !important; }
     .hero::before { background:radial-gradient(circle, rgba(126,217,154,.18), transparent 65%) !important; }
     .ts-slide a { color:#087f4d; }
+    .top .sign-in { color:#fff; font-weight:600; font-size:.9rem; text-decoration:none; white-space:nowrap; padding:10px 6px; }
+    @media (max-width:520px) { #voiceLbl, #menuBtn span, .top .try-free .wide { display:none; } .top { gap:.25rem; margin-left:8px; margin-right:8px; padding-left:8px; } .top .icon-btn { min-width:36px; width:36px; padding-left:0; padding-right:0; justify-content:center; } .top .brand { flex:1 0 auto; } .top .brand img { width:26px; height:26px; } .top .brand b { font-size:1rem; } .top .try-free { padding-left:11px; padding-right:11px; white-space:nowrap; } }
   </style>
 </head>
 <body>
   <header class="top">
     <button type="button" class="icon-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
     <a class="brand" href="/"><img src="/brand/tello-mark.svg" width="34" height="34" alt="" /><b>tello<span>.live</span></b></a>
-    <button type="button" class="icon-btn" id="voiceBtn" aria-pressed="true" aria-label="Tello's voice is on. Tap to turn it off" title="Tello's voice"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span id="voiceLbl">Voice on</span></button><a class="try-free" href="/business">Try Tello free</a>
+    <button type="button" class="icon-btn" id="voiceBtn" aria-pressed="true" aria-label="Tello's voice is on. Tap to turn it off" title="Tello's voice"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span id="voiceLbl">Voice on</span></button><a class="sign-in" href="/business#mylink">Sign in</a><a class="try-free" href="/business">Try<span class="wide"> Tello</span> free</a>
   </header>
   <div class="scrim" id="scrim"></div>
   <nav id="menu" aria-label="Tello menu" aria-hidden="true">

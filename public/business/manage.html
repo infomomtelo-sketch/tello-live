@@ -257,7 +257,7 @@
       // Tello's voice in this chat: the mic answers out loud; "Voice on" also reads typed answers. The player is opened
       // at the tap itself, because phones will not start sound that begins after the reply arrives.
       var canTalk = !!window.ECTelloTalk, micVoice = null;
-      function chatVoice() { return pref('tello_owner_voice', 'off') === 'on'; }
+      function chatVoice() { return pref('tello_owner_voice', 'on') === 'on'; }
       function ask(text, fromMic) {
         text = (text || '').trim(); if (!text) return;
         var voice = fromMic ? micVoice : (canTalk && chatVoice() ? ECTelloTalk.stream(null) : null);

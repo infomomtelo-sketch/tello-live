@@ -9,7 +9,7 @@
     share = I('<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6"/>');
   var items = [
     ['Talk to Tello', [[chat, 'Ask Tello', '/', 'Free AI chat']]],
-    ['For your business', [[chat, 'Tello for your business', '/business', 'Answers customers, takes leads. Free'], [I('<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>'), 'Pick your Tello', '/models', 'Free chat, Green $19, Gold $49'], [I('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>'), 'No website yet?', '/website', 'A website with Tello, or just the website']]],
+    ['For your business', [[chat, 'Tello for your business', '/business', 'Answers customers, takes leads. Free'], [I('<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>'), 'Pick your Tello', '/models', 'Free chat, Green $19, Gold $49'], [I('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>'), 'No website yet?', '/website', 'A website with Tello, or just the website'], [I('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>'), 'Sign in', '/business#mylink', 'Email me my private link']]],
     ['Create', [[vid, 'Make a video', '/make', 'Free'], [I('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'), 'Make a landing page', '/landing', 'Free'], [play, 'Sample videos', '/videos', ''], [share, 'Social media setup', '/social-setup', '']]],
     ['For landlords', [[home, 'Tello for landlords', 'https://ecrentalpm.com', 'EC Rental on ecrentalpm.com']]]
   ];
@@ -49,5 +49,6 @@
   btn.addEventListener('click', function () { set(true); });
   scrim.addEventListener('click', function () { set(false); });
   menu.querySelector('.tm-x').addEventListener('click', function () { set(false); });
+  menu.addEventListener('click', function (e) { if (e.target.closest('a[href*="#"]')) set(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('tm-open')) set(false); });
 })();
