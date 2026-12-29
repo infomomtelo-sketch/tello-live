@@ -92,11 +92,11 @@ function start(){
   step = -1; setProgress();
   const task = taskText ? esc(taskText) : 'open the app or website, try the main thing a customer would do, then come back and tap answers.';
   screen.innerHTML = `
-    <h1>Test ${appName ? esc(appName) : 'it'}. Tap answers. Done.</h1>
+    <h1>First, test ${appName ? esc(appName) : 'it'}.</h1>
     <p>About 2 minutes. No long writing. Honest answers help most.</p>
-    <div class="task"><b>Your task:</b> ${task}</div>
-    ${appUrl ? `<div class="nav"><a class="btn ghost" style="text-align:center;text-decoration:none" href="${esc(appUrl)}" target="_blank" rel="noopener">Open ${appName ? esc(appName) : 'the app'}</a></div>` : ''}
-    <div class="nav"><button class="btn primary" onclick="next()">Start test</button></div>`;
+    <div class="task"><b>1. Open it.</b><br><b>2. Your task:</b> ${task}<br><b>3. Come back here</b> and tap your answers.</div>
+    ${appUrl ? `<div class="nav"><a class="btn primary" style="text-align:center;text-decoration:none" href="${esc(appUrl)}" target="_blank" rel="noopener">Open ${appName ? esc(appName) : 'the app'} now</a></div>` : '<p>No link was added to this test. Open the app or website the owner sent you, try it, then come back here.</p>'}
+    <div class="nav"><button class="btn ${appUrl ? 'ghost' : 'primary'}" onclick="next()">I tried it — start questions</button></div>`;
 }
 function next(){ step++; render(); }
 function back(){ step--; if(step < 0) start(); else render(); }

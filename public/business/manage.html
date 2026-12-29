@@ -237,7 +237,7 @@
       function inp(label, ph, val) { var i = el('input'); i.type = 'text'; i.placeholder = ph; i.value = val || ''; i.style.flex = '1'; card.appendChild(field(label, i)); return i; }
       var appI = inp('What are they testing?', 'Your app or business name', d.business);
       var taskI = inp('One task for the tester', 'For example: find the price and start signup', '');
-      var urlI = inp('Link to open (optional)', 'https://...', '');
+      var urlI = inp('Link testers open first', 'https://your-app-or-website.com', '');
       var out = el('input'); out.type = 'text'; out.readOnly = true; out.style.flex = '1'; out.setAttribute('aria-label', 'Your Blue Tello test link');
       function draw() {
         var q = new URLSearchParams(); if (appI.value.trim()) q.set('app', appI.value.trim()); if (taskI.value.trim()) q.set('task', taskI.value.trim());
@@ -249,7 +249,7 @@
       var cp = el('button', 'btn small', 'Copy test link'); cp.type = 'button';
       cp.addEventListener('click', function () { if (navigator.clipboard) { navigator.clipboard.writeText(out.value); cp.textContent = 'Copied'; } });
       r.appendChild(cp); card.appendChild(r);
-      card.appendChild(el('p', 'small-note', 'Send that link to people you know. Reward is for their time and proof, never for a positive score.'));
+      card.appendChild(el('p', 'small-note', 'Send that link to people you know. They see what to test first, open it, try your task, then tap answers. Add your app or website link above so they can open it. Reward is for their time and proof, never for a positive score.'));
       if (d.yellow_on && !d.green_on) {
         var mg = el('button', 'btn small ghost', 'Manage Yellow billing'); mg.type = 'button';
         mg.addEventListener('click', function () { api('/yellow-portal', 'POST', {}).then(function (j) { if (j.url) location.href = j.url; }).catch(function (e) { note.textContent = e.message; }); });
